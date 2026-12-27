@@ -1,0 +1,27 @@
+(version 1)
+(rule "PCBWay normal track width"
+  (constraint track_width (min 0.15mm)))
+(rule "3V3 distribution 0.4 mm"
+  (condition "A.NetName == '+3.3V'")
+  (constraint track_width (min 0.4mm)))
+(rule "Charge battery conductors 0.5 mm"
+  (condition "A.NetName == 'B+' || A.NetName == 'B-' || A.NetName == '/VCC'")
+  (constraint track_width (min 0.5mm)))
+(rule "SW2 CE 0.2 mm"
+  (condition "A.NetName == 'Net-(SW2-B)'")
+  (constraint track_width (min 0.2mm)))
+(rule "Antenna component keepout except U4 itself"
+  (condition "A.Type == 'Footprint' && A.Reference != 'U4' && A.intersectsArea('U4_ANTENNA_BOTH_LAYERS')")
+  (constraint disallow footprint))
+(rule "GND only under U4 U1 and RF"
+  (layer B.Cu)
+  (condition "A.NetName != 'GND' && (A.intersectsArea('U4_BOTTOM_GROUND_PLANE') || A.intersectsArea('U1_BOTTOM_GROUND_PLANE') || A.intersectsArea('RF_RETURN_PLANE'))")
+  (constraint disallow track via pad zone))
+(rule "RF microstrip top ground setback"
+  (layer F.Cu)
+  (condition "(A.NetName == 'Net-(J4-In)' && B.NetName == 'GND' && B.Type == 'Zone') || (B.NetName == 'Net-(J4-In)' && A.NetName == 'GND' && A.Type == 'Zone')")
+  (constraint clearance (min 1mm)))
+
+(rule "FET common drain charging path"
+  (condition "A.NetName == 'unconnected-(Q2-Pad2)'")
+  (constraint track_width (min 0.5mm)))

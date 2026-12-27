@@ -1,0 +1,115 @@
+mainmenu "watch_clock bring-up configuration"
+
+source "Kconfig.zephyr"
+
+choice WATCH_CLOCK_BUILD_MODE
+	prompt "watch_clock firmware mode"
+	default WATCH_CLOCK_MODE_COLLECT
+
+config WATCH_CLOCK_MODE_COLLECT
+	bool "Data collection"
+
+config WATCH_CLOCK_MODE_INFERENCE
+	bool "Inference"
+
+endchoice
+
+choice WATCH_CLOCK_BMI260_ODR
+	prompt "BMI260 accelerometer and gyroscope ODR"
+	default WATCH_CLOCK_BMI260_ODR_200
+
+config WATCH_CLOCK_BMI260_ODR_50
+	bool "50 Hz"
+
+config WATCH_CLOCK_BMI260_ODR_100
+	bool "100 Hz"
+
+config WATCH_CLOCK_BMI260_ODR_200
+	bool "200 Hz"
+
+endchoice
+
+config WATCH_CLOCK_BMI260_ODR_HZ
+	int
+	default 50 if WATCH_CLOCK_BMI260_ODR_50
+	default 100 if WATCH_CLOCK_BMI260_ODR_100
+	default 200 if WATCH_CLOCK_BMI260_ODR_200
+
+config WATCH_CLOCK_GPS_NMEA_RAW
+	bool "Log raw GPS NMEA sentences over RTT"
+	default n
+	help
+	  Enable only when diagnosing the GP-02 NMEA stream. Raw sentences add
+	  continuous RTT logging load and are not needed during normal collection.
+
+config WATCH_CLOCK_BLE_STREAM
+	bool "Enable BLE IMU raw stream service (Mode 1 data collection)"
+	default y if WATCH_CLOCK_MODE_COLLECT
+	default n
+	help
+	  Enables static ring buffer, BLE TX thread, and protocol v2 framing
+	  for continuous 200 Hz BMI260 FIFO streaming over GATT STREAM/CTRL.
+
+config WATCH_CLOCK_BLE_STREAM_SLOTS
+	int "BLE stream batch ring buffer capacity (10-sample packets)"
+	depends on WATCH_CLOCK_BLE_STREAM
+	range 16 256
+	default 64
+	help
+	  Number of 148-byte batch slots reserved statically in RAM. At 200 Hz
+	  (10 samples per batch = 20 batches/s), 64 slots hold 3.20 seconds
+	  (9472 bytes of payload slots).
+
+choice WATCH_CLOCK_BMI260_ACCEL_RANGE
+	prompt "BMI260 accelerometer full-scale range"
+	default WATCH_CLOCK_BMI260_ACCEL_RANGE_8G
+
+config WATCH_CLOCK_BMI260_ACCEL_RANGE_2G
+	bool "+/- 2g (16384 LSB/g)"
+
+config WATCH_CLOCK_BMI260_ACCEL_RANGE_4G
+	bool "+/- 4g (8192 LSB/g)"
+
+config WATCH_CLOCK_BMI260_ACCEL_RANGE_8G
+	bool "+/- 8g (4096 LSB/g)"
+
+config WATCH_CLOCK_BMI260_ACCEL_RANGE_16G
+	bool "+/- 16g (2048 LSB/g)"
+
+endchoice
+
+config WATCH_CLOCK_BMI260_ACCEL_RANGE_G
+	int
+	default 2 if WATCH_CLOCK_BMI260_ACCEL_RANGE_2G
+	default 4 if WATCH_CLOCK_BMI260_ACCEL_RANGE_4G
+	default 8 if WATCH_CLOCK_BMI260_ACCEL_RANGE_8G
+	default 16 if WATCH_CLOCK_BMI260_ACCEL_RANGE_16G
+
+choice WATCH_CLOCK_BMI260_GYRO_RANGE
+	prompt "BMI260 gyroscope full-scale range"
+	default WATCH_CLOCK_BMI260_GYRO_RANGE_1000DPS
+
+config WATCH_CLOCK_BMI260_GYRO_RANGE_500DPS
+	bool "+/- 500 dps (65.536 LSB/dps)"
+
+config WATCH_CLOCK_BMI260_GYRO_RANGE_1000DPS
+	bool "+/- 1000 dps (32.768 LSB/dps)"
+
+config WATCH_CLOCK_BMI260_GYRO_RANGE_2000DPS
+	bool "+/- 2000 dps (16.384 LSB/dps)"
+
+endchoice
+
+config WATCH_CLOCK_BMI260_GYRO_RANGE_DPS
+	int
+	default 500 if WATCH_CLOCK_BMI260_GYRO_RANGE_500DPS
+	default 1000 if WATCH_CLOCK_BMI260_GYRO_RANGE_1000DPS
+	default 2000 if WATCH_CLOCK_BMI260_GYRO_RANGE_2000DPS
+
+config WATCH_CLOCK_TFLM_GOLDEN_TEST
+	bool "Include 50 M14 golden vectors & E2E preprocessing test in inference build"
+	depends on WATCH_CLOCK_MODE_INFERENCE
+	default n
+	help
+	  Diagnostic option that embeds 50 golden vectors and runs boot-time
+	  TinyML verification + latency benchmarking on nRF54L15.

@@ -1,0 +1,257 @@
+[
+  {
+    "reference": "C15",
+    "file": "C_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "D3",
+    "file": "LED_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "C14",
+    "file": "C_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "R18",
+    "file": "R_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "C7",
+    "file": "C_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "R17",
+    "file": "R_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "U4",
+    "file": "ME54BS12_REFERENCE_ENVELOPE.wrl",
+    "type": "reference envelope"
+  },
+  {
+    "reference": "R2",
+    "file": "R_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "J3",
+    "file": "PinHeader_1x04_P2.54mm_Vertical.step",
+    "type": "standard header"
+  },
+  {
+    "reference": "D1",
+    "file": "D_SOD-323.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "J1",
+    "file": "USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "R9",
+    "file": "R_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "R3",
+    "file": "R_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "SW1",
+    "file": "SW_SPST_B3U-3000P.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "buzzer1",
+    "file": "BUZZER_9mm_REFERENCE_ENVELOPE.wrl",
+    "type": "reference envelope"
+  },
+  {
+    "reference": "R1",
+    "file": "R_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "Q1",
+    "file": "SOT-23.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "R10",
+    "file": "R_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "U5",
+    "file": "GPS-SMD_GP-02.step",
+    "type": "supplied CAD"
+  },
+  {
+    "reference": "C10",
+    "file": "C_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "R5",
+    "file": "R_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "J4",
+    "file": "U.FL_Hirose_U.FL-R-SMT-1_Vertical.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "C1",
+    "file": "C_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "R6",
+    "file": "R_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "R8",
+    "file": "R_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "C3",
+    "file": "C_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "C8",
+    "file": "C_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "C11",
+    "file": "C_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "R15",
+    "file": "R_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "R12",
+    "file": "R_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "C5",
+    "file": "C_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "D2",
+    "file": "LED_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "U1",
+    "file": "BMI270.step",
+    "type": "supplied CAD"
+  },
+  {
+    "reference": "C9",
+    "file": "C_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "R16",
+    "file": "R_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "SW2",
+    "file": "MSK-12C01-07_REFERENCE.wrl",
+    "type": "reference envelope"
+  },
+  {
+    "reference": "R4",
+    "file": "R_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "C4",
+    "file": "C_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "Q2",
+    "file": "FS8205.step",
+    "type": "supplied CAD"
+  },
+  {
+    "reference": "C12",
+    "file": "C_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "U2",
+    "file": "SOT-23-5.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "R7",
+    "file": "R_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "C13",
+    "file": "C_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "R13",
+    "file": "R_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "C6",
+    "file": "C_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "R14",
+    "file": "R_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "J7",
+    "file": "microSD_HC_Hirose_DM3D-SF.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "C2",
+    "file": "C_0603_1608Metric.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "U3",
+    "file": "SOIC-8_3.9x4.9mm_P1.27mm.step",
+    "type": "generic SOIC8 body"
+  },
+  {
+    "reference": "U6",
+    "file": "SOT-23-6.step",
+    "type": "KiCad standard"
+  },
+  {
+    "reference": "R11",
+    "file": "R_0603_1608Metric.step",
+    "type": "KiCad standard"
+  }
+]

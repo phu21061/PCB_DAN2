@@ -1,0 +1,6 @@
+board:
+  name: watch_clock
+  full_name: watch_clock custom PCB
+  vendor: watch_clock
+  socs:
+    - name: nrf54l15

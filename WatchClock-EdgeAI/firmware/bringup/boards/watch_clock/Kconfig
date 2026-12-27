@@ -1,0 +1,3 @@
+config BOARD_WATCH_CLOCK
+	def_bool y
+	select SOC_NRF54L15_CPUAPP

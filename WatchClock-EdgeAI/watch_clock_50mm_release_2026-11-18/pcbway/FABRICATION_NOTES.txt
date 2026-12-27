@@ -1,0 +1,66 @@
+watch_clock 50 mm revision - fabrication / assembly notes, 2026-11-18
+
+PROFILE / STACKUP
+50.0 x 50.0 mm nominal, measured on Edge.Cuts line centers.
+2 copper layers, FR-4, finished thickness 1.0 mm, green solder mask.
+Nominal design copper 35 um each side; factory stackup to be confirmed.
+Nominal dielectric core 0.91 mm, mask 0.01 mm each side.
+Surface finish has not been selected by the customer.
+This revision supersedes the earlier 36.5 x 40 mm release.
+
+DESIGN LIMITS
+Normal track / clearance 0.15 mm; no 0.127 mm tracks used.
+3V3 distribution 0.40 mm. Charge / battery conductors 0.50 mm.
+GND tracks 0.50 mm except three short low-current U1 pin escapes:
+two 0.25 mm wide (0.510 / 0.500 mm long), one 0.40 mm wide (0.400 mm long).
+Copper-edge >=0.30 mm. NPTH-copper >=0.25 mm. Hole-hole >=0.30 mm.
+All vias: drill 0.30 mm / copper diameter 0.65 mm.
+USB plated slots: minor diameter 0.60 mm. No nonplated slots.
+Solder-mask bridge >=0.10 mm.
+Silk height >=0.80 mm / stroke >=0.15 mm / pad clearance >=0.15 mm.
+
+REQUIRED VIA-IN-PAD PROCESS - SIX UNIQUE VIAS
+4 vias in U3 Bottom EPAD plus 2 in J1 Top VBUS copper lands.
+See via_in_pad_locations.csv. Coordinates in millimeters, lower-left origin,
+viewed from TOP for BOTH sides, matching CAM origin.
+Quote nonconductive resin fill + copper cap (VIPPO) for these six vias.
+Ordinary solder-mask tenting does not close holes within exposed SMD lands.
+Other vias are specified tented on both faces.
+The two USB VBUS vias retain the 0.50 mm power escape around neighboring
+SBU lands and connector locator NPTH. There are no other incidental vias
+with drill openings intersecting SMD copper lands.
+
+RF - FACTORY STACKUP CONFIRMATION REQUIRED
+U5 pin 11 to J4 pin 1: nominal 50-ohm Top microstrip over Bottom GND.
+Pad-center separation 2.125 mm; nominal wide section 1.8 mm,
+with short 0.5 mm pad launches and tapers. This is not impedance certified.
+Confirm actual dielectric thickness, Dk, copper and solder mask, and agree
+50-ohm geometry/tolerance before controlled-impedance manufacture.
+Do not assume a 1.8 mm width guarantees 50 ohms on the factory stackup.
+
+ASSEMBLY / MECHANICAL
+SW1 RESET: Omron B3U-3000P, side-actuated momentary SPST-NO.
+SW2: MSK-12C01-07, pin 2 common, case MP grounded, locator NPTH 0.9 mm.
+All four J1 SH lands also have PCB copper connectivity; Ground does not
+depend on the metal shield being an electrical jumper between PCB regions.
+Original 9 mm through-hole buzzer retained. Body center (6.5,22.0).
+Nominal buzzer-to-U4 body gap 7.6 mm.
+J7 microSD opens toward the left board edge; USB opens toward bottom.
+OLED J3 has moved to the upper-right (origin 38,43); case/cable must adapt.
+Bottom battery region X17..35.5 / Y12.5..35 has no tall parts or THT tails.
+Mask-covered tracks / tented vias remain in this region.
+Both-layer antenna keepout X2..22 / Y45.84..53.90 (beyond top board edge).
+No copper, tracks, vias, pads or other components in that window.
+U4 itself is the only component exception; do not add copper there.
+Bottom under the actual U4/U1 bodies and RF return is GND only.
+Mount holes retained at (3.3,2.4) and (33.9,37.4), NPTH 2.1 mm.
+Keep screw-head disks radius 2.3 mm clear; H2 is interior on this larger board.
+3D models for U4, buzzer and SW2 are reference envelopes; U3 is generic SOIC8.
+
+VALIDATION / INPUT CIRCUIT
+KiCad 10.0.3 DRC: 0 violations, 0 unconnected items, 0 schematic parity issues.
+No DRC exclusions. Existing ignored check categories are listed in DRC JSON.
+Input schematic ERC remains unchanged: 24 errors + 13 warnings.
+Existing net names and pin connections preserved; only SW2.MP added to GND.
+DRC does not certify the original circuit, RF impedance or enclosure fit.
+No PCBWay order has been placed.

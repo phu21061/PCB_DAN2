@@ -1,0 +1,184 @@
+(footprint "pinheder_1x4"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(property "Reference" "J3"
+		(at 0 -0.5 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(hide yes)
+		(uuid "811b6733-bd86-40d6-b06d-fd629b76af8a")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.1)
+			)
+		)
+	)
+	(property "Value" "LCD"
+		(at 0 1 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "0b2a4e05-07ac-4f07-9e6f-2af2f76fb692")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "dd8ef689-1f35-4aeb-b9cd-532b33e631a0")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" "Generic connector, single row, 01x04, script generated"
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "aedd7b27-3d58-48a4-aab1-cb9687c71907")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property ki_fp_filters "Connector*:*_1x??_*")
+	(sheetname "/")
+	(sheetfile "watch_clock.kicad_sch")
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -1.75 -5.45)
+		(end 1.79 5.25)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "34286d79-4c93-4715-92e6-eb197ef7f6ad")
+	)
+	(fp_line
+		(start -1.25 -4.315)
+		(end -0.615 -4.95)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "4554c492-2a78-49fa-bf60-82c71d25d044")
+	)
+	(fp_line
+		(start -1.25 5)
+		(end -1.25 -4.315)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "6b74974c-24bc-4a46-974f-088f54113585")
+	)
+	(fp_line
+		(start -0.615 -4.95)
+		(end 1.29 -4.95)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "7b1c8072-7fa3-48a8-8098-a9c2e9db522a")
+	)
+	(fp_line
+		(start 1.29 -4.95)
+		(end 1.29 5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "1ddb2a2d-5607-45b3-88ca-924683e544b7")
+	)
+	(fp_line
+		(start 1.29 5)
+		(end -1.25 5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "68b6168b-0f33-4fe1-956e-9ad2cd281bf1")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 2.5 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(uuid "57dee3a4-3581-498f-8051-77f49cb1bf41")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(pad "1" thru_hole rect
+		(at 0.02 -3.68)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(solder_mask_margin 0)
+		(uuid "f9c95a11-bfad-4352-9ad9-b59923198ddc")
+	)
+	(pad "2" thru_hole circle
+		(at 0.02 -1.14)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(solder_mask_margin 0)
+		(uuid "facac1c5-a657-4620-9184-d3cbc289bdff")
+	)
+	(pad "3" thru_hole circle
+		(at 0.02 1.4)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(solder_mask_margin 0)
+		(uuid "bc0b788c-b194-4b57-aa97-87a6b778f196")
+	)
+	(pad "4" thru_hole circle
+		(at 0.02 3.94)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(solder_mask_margin 0)
+		(uuid "30218521-745f-4732-903e-2a1686c03687")
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/3dmodels/PinHeader_1x04_P2.54mm_Vertical.step"
+		(offset
+			(xyz 0.02 3.68 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

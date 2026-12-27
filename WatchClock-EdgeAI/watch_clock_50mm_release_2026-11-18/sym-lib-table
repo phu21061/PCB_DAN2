@@ -1,0 +1,4 @@
+(sym_lib_table (version 7)
+ (lib (name "KiCad") (type "Table") (uri "${KICAD10_SYMBOL_DIR}/../template/sym-lib-table") (options "") (descr "KiCad symbols"))
+ (lib (name "watch_clock_sym") (type "KiCad") (uri "${KIPRJMOD}/symbols") (options "") (descr "Original project symbol library"))
+(lib (name "watch_clock_local") (type "KiCad") (uri "${KIPRJMOD}/symbols/watch_clock_local.kicad_sym") (options "") (descr "MSK-12C01-07 with grounded metal case")))

@@ -1,0 +1,13 @@
+{
+  "USB_VBUS_filled_capped_vias": [
+    [
+      22.6,
+      6.9
+    ],
+    [
+      27.4,
+      6.9
+    ]
+  ],
+  "reason": "0.5 mm VBUS escape obstructed by adjacent SBU pads and USB locator NPTH; factory resin fill and copper cap required, preserving all clearances"
+}

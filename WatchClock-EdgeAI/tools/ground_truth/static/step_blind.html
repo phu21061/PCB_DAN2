@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>watch_clock — Kiểm đếm bước mù 6×30s (Step Counter Blind GT)</title>
+  <style>
+    :root { --bg:#0f1419; --card:#182028; --bd:#2b3642; --fg:#e8eef4; --mut:#94a3b8; --acc:#38bdf8; --ok:#22c55e; --warn:#f59e0b; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--fg); padding: 16px; }
+    .hdr { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid var(--bd); padding-bottom:10px; }
+    .grid { display:grid; grid-template-columns: 310px 1fr; gap:14px; align-items:start; }
+    .card { background: var(--card); border:1px solid var(--bd); border-radius:10px; padding:14px; }
+    .item { padding:10px; border:1px solid var(--bd); border-radius:8px; margin-bottom:8px; cursor:pointer; }
+    .item.active { border-color: var(--acc); background: rgba(56,189,248,0.1); }
+    .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:8px 0; }
+    button { background:#1e293b; color:var(--fg); border:1px solid var(--bd); padding:7px 12px; border-radius:6px; cursor:pointer; }
+    button.primary { background: var(--acc); color:#04121d; font-weight:600; border-color:var(--acc); }
+    button:hover { opacity:0.9; }
+    input[type=number] { width:110px; padding:8px; border-radius:6px; border:1px solid var(--bd); background:#0b1015; color:var(--fg); font-size:16px; }
+    .video-box { background:#000; border-radius:8px; overflow:hidden; display:flex; justify-content:center; align-items:center; max-height:62vh; position:relative; }
+    video { max-width:100%; max-height:60vh; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:14px; }
+    th, td { border-bottom:1px solid var(--bd); padding:7px 8px; text-align:left; }
+    .badge { padding:2px 8px; border-radius:999px; font-size:12px; background:#1e293b; color:var(--mut); }
+    .badge.ok { background:rgba(34,197,94,0.18); color:var(--ok); }
+    .mut { color:var(--mut); font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div>
+      <h2 style="margin:0;">Kiểm đếm bước mù 6×30s (AI đã ẩn hoàn toàn)</h2>
+      <div class="mut">Phát trực tiếp đoạn 30s của từng phiên. Phím <b>Space</b> để tap đếm bước khi đang xem, hoặc nhập số bước đếm thực tế rồi bấm Lưu.</div>
+    </div>
+    <a href="/gt" style="color:var(--acc);text-decoration:none;">← Quay lại Web GT</a>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:8px;">6 đoạn kiểm định 30s</div>
+      <div id="clipList"></div>
+      <div class="mut" style="margin-top:8px;">Số bước AI dự đoán chỉ được tính và hiển thị sau khi bạn xác nhận lưu số bước đếm thực tế.</div>
+    </div>
+    <div class="card">
+      <div id="curTitle" style="font-weight:600;font-size:17px;margin-bottom:8px;">Chọn một phiên</div>
+      <div class="video-box">
+        <video id="vid" playsinline controls preload="metadata"></video>
+      </div>
+      <div class="row">
+        <button onclick="playClip()">▶ Phát từ đầu đoạn 30s</button>
+        <button onclick="togglePlay()">⏯ Pause/Play</button>
+        <button onclick="setRate(0.25)">0.25×</button>
+        <button onclick="setRate(0.5)">0.5×</button>
+        <button onclick="setRate(1.0)">1.0×</button>
+        <span id="timeLabel" class="mut">0.00 / 30.00s</span>
+      </div>
+      <div class="row" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--bd);">
+        <button class="primary" onclick="tapStep()">+1 Bước (Tap / Space)</button>
+        <button onclick="resetTap()">Đặt lại Tap (<span id="tapCount">0</span>)</button>
+        <label style="margin-left:8px;">Số bước GT thực tế:</label>
+        <input id="inpSteps" type="number" min="0" max="500" placeholder="vd: 82" />
+        <button class="primary" onclick="submitCount()">Lưu GT & Tính sai số</button>
+      </div>
+      <div id="clipPathInfo" class="mut"></div>
+      <div id="resultBox"></div>
+    </div>
+  </div>
+
+<script>
+let clips = [];
+let cur = null;
+let taps = 0;
+
+function vidEl() { return document.getElementById("vid"); }
+
+async function loadClips() {
+  const r = await fetch("/api/gt/step_blind/clips");
+  const d = await r.json();
+  clips = d.clips || [];
+  renderList();
+  renderResultTable(d.comparison || null);
+  if (!cur && clips.length) selectClip(clips[0].trial);
+}
+
+function renderList() {
+  const box = document.getElementById("clipList");
+  box.innerHTML = clips.map(c => {
+    const done = c.manual_gt_steps_30s !== null && c.manual_gt_steps_30s !== undefined;
+    return `<div class="item ${cur && cur.trial === c.trial ? 'active' : ''}" onclick="selectClip('${c.trial}')">
+      <div style="display:flex;justify-content:space-between;">
+        <b>${c.trial} · ${c.participant}</b>
+        <span class="badge ${done ? 'ok' : ''}">${done ? 'GT: ' + c.manual_gt_steps_30s : 'Chưa đếm'}</span>
+      </div>
+      <div class="mut">${c.speed_kmh} km/h · Đoạn [${c.video_window_s_est[0]}s → ${c.video_window_s_est[1]}s]</div>
+    </div>`;
+  }).join("");
+}
+
+function selectClip(tid) {
+  cur = clips.find(x => x.trial === tid);
+  if (!cur) return;
+  renderList();
+  document.getElementById("curTitle").textContent = `${cur.trial} · ${cur.participant} · ${cur.speed_kmh} km/h (Đoạn 30.00s: ${cur.video_window_s_est[0]}s – ${cur.video_window_s_est[1]}s)`;
+  document.getElementById("clipPathInfo").textContent = `File cắt 30s ngoại tuyến: ${cur.clip_file} · IMU [${cur.imu_window_s[0]}s – ${cur.imu_window_s[1]}s] · AI ẩn đến khi lưu GT.`;
+  document.getElementById("inpSteps").value = (cur.manual_gt_steps_30s ?? "");
+  resetTap();
+  const v = vidEl();
+  v.src = `/api/gt/video/${cur.trial}`;
+  v.onloadedmetadata = () => { v.currentTime = cur.video_window_s_est[0]; };
+}
+
+function playClip() {
+  if (!cur) return;
+  const v = vidEl();
+  v.currentTime = cur.video_window_s_est[0];
+  v.play();
+}
+function togglePlay() {
+  const v = vidEl();
+  if (v.paused) v.play(); else v.pause();
+}
+function setRate(r) { vidEl().playbackRate = r; }
+
+vidEl().addEventListener("timeupdate", () => {
+  if (!cur) return;
+  const v = vidEl();
+  const rel = v.currentTime - cur.video_window_s_est[0];
+  document.getElementById("timeLabel").textContent = `${rel.toFixed(2)} / 30.00s (PTS=${v.currentTime.toFixed(2)}s)`;
+  if (v.currentTime >= cur.video_window_s_est[1] && !v.paused) {
+    v.pause();
+    v.currentTime = cur.video_window_s_est[1];
+  }
+});
+
+function tapStep() {
+  taps += 1;
+  document.getElementById("tapCount").textContent = String(taps);
+  document.getElementById("inpSteps").value = String(taps);
+}
+function resetTap() {
+  taps = 0;
+  document.getElementById("tapCount").textContent = "0";
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && document.activeElement.tagName !== "INPUT") {
+    e.preventDefault();
+    tapStep();
+  }
+});
+
+async function submitCount() {
+  if (!cur) return;
+  const raw = document.getElementById("inpSteps").value.trim();
+  if (raw === "") { alert("Nhập số bước GT thực tế trước khi lưu."); return; }
+  const val = parseInt(raw, 10);
+  if (isNaN(val) || val < 0) { alert("Số bước không hợp lệ."); return; }
+  const resp = await fetch("/api/gt/step_blind/submit", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ trial: cur.trial, manual_gt_steps_30s: val })
+  });
+  const data = await resp.json();
+  clips = data.clips || clips;
+  cur = clips.find(x => x.trial === cur.trial) || cur;
+  renderList();
+  renderResultTable(data.comparison || null);
+}
+
+function renderResultTable(comp) {
+  const box = document.getElementById("resultBox");
+  if (!comp || !comp.rows || !comp.rows.length) { box.innerHTML = ""; return; }
+  const rowsHtml = comp.rows.map(r => `<tr>
+    <td><b>${r.trial}</b> (${r.participant}, ${r.speed_kmh}km/h)</td>
+    <td>${r.manual_gt_steps_30s}</td>
+    <td>${r.dsp_pred_steps_30s}</td>
+    <td>${r.signed_err >= 0 ? "+" + r.signed_err : r.signed_err}</td>
+    <td>${r.ape_pct.toFixed(2)}%</td>
+  </tr>`).join("");
+  box.innerHTML = `<h4 style="margin:14px 0 6px;">Kết quả đối chiếu (các phiên đã đếm GT)</h4>
+    <table>
+      <thead><tr><th>Phiên</th><th>GT thực tế</th><th>DSP V2 dự đoán</th><th>Sai số</th><th>APE (%)</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <div class="mut" style="margin-top:6px;">Đã kiểm: ${comp.counted_n}/6 phiên · MAE = ${comp.mae_steps} bước · MAPE = ${comp.mape_pct}%</div>`;
+}
+
+loadClips();
+</script>
+</body>
+</html>

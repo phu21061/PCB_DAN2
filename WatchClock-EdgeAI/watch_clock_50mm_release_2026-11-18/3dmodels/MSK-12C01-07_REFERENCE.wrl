@@ -1,0 +1,4 @@
+#VRML V2.0 utf8
+# MSK-12C01-07 reference envelope; manufacturer dimensions, not production CAD.
+Transform { translation 0 0 0.275591 children [ Shape { appearance Appearance { material Material { diffuseColor .55 .57 .6 } } geometry Box { size 2.44094 1.10236 0.551181 } } ] }
+Transform { translation 0 -0.846457 0.23622 children [ Shape { appearance Appearance { material Material { diffuseColor .06 .06 .065 } } geometry Box { size 0.511811 0.590551 0.354331 } } ] }

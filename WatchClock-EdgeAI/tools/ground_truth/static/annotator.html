@@ -1,0 +1,1550 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>watch_clock M08.2 / M08.3 — Xác minh Video & Ground Truth</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel2: #1f2937;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg); color: var(--text); font-size: 12px; line-height: 1.35;
+      overflow-x: hidden;
+    }
+    .app-shell {
+      display: flex; flex-direction: column; width: 100%; height: 100vh; overflow: hidden;
+    }
+    header {
+      flex: 0 0 auto;
+      background: rgba(11, 17, 32, 0.98);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    }
+    .brand { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--panel2); color: var(--muted); white-space: nowrap;
+    }
+    .badge.ok { color: #86efac; border-color: #166534; background: #052e16; }
+    .badge.warn { color: #fde68a; border-color: #92400e; background: #451a03; }
+    .badge.err { color: #fecaca; border-color: #991b1b; background: #450a0a; }
+    .badge.info { color: #bae6fd; border-color: #0369a1; background: #0c4a6e; }
+
+    .layout {
+      flex: 1 1 0; min-height: 0; width: 100%;
+      display: flex; gap: 8px; padding: 8px; overflow: hidden;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px; margin-bottom: 8px;
+    }
+    .card h3 {
+      margin: 0 0 6px 0; font-size: 12px; font-weight: 700; color: var(--accent);
+      display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+
+    /* LEFT COLLAPSIBLE SIDEBAR */
+    .sidebar {
+      flex: 0 0 225px; height: 100%; overflow-y: auto; overflow-x: hidden;
+      margin-bottom: 0; transition: flex-basis 0.16s ease, padding 0.16s ease;
+    }
+    .sidebar.collapsed {
+      flex: 0 0 0px; width: 0; padding: 0; border-width: 0; overflow: hidden; margin: 0;
+    }
+    .group-title {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px;
+      color: var(--muted); margin: 7px 0 3px 2px; font-weight: 700;
+    }
+    .trial-item {
+      padding: 6px 7px; border-radius: 6px; cursor: pointer;
+      border: 1px solid transparent; margin-bottom: 4px; background: var(--panel2);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .trial-item:hover { border-color: var(--accent); }
+    .trial-item.active { border-color: var(--accent); background: #0f2942; }
+    .trial-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; gap: 4px; }
+    .trial-sub { font-size: 10px; color: var(--muted); display: flex; justify-content: space-between; gap: 4px; }
+
+    /* CENTER PANEL: VIDEO + IMU TIMELINE SIMULTANEOUSLY VISIBLE */
+    .center-col {
+      flex: 1 1 0; min-width: 0; height: 100%;
+      display: flex; flex-direction: column; gap: 8px; overflow: hidden;
+    }
+    .video-card {
+      flex: 1 1 0; min-height: 0; margin-bottom: 0;
+      display: flex; flex-direction: column;
+    }
+    .video-stage {
+      flex: 1 1 0; min-height: 170px;
+      background: #000; border-radius: 6px; position: relative;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; border: 1px solid var(--border); user-select: none;
+    }
+    .video-transform {
+      width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+      transform-origin: center center; will-change: transform;
+    }
+    .video-stage video, .video-stage img {
+      max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none;
+    }
+    .roi-box-overlay {
+      position: absolute; border: 2px dashed rgba(34, 197, 94, 0.85);
+      background: rgba(34, 197, 94, 0.06); pointer-events: none; display: none;
+      left: 22%; right: 22%; top: 54%; bottom: 6%; border-radius: 6px;
+    }
+    .roi-box-overlay span {
+      position: absolute; top: -16px; left: 2px; font-size: 10px; color: #86efac;
+      background: rgba(0, 0, 0, 0.7); padding: 1px 4px; border-radius: 3px;
+    }
+    .imu-card {
+      flex: 0 0 205px; margin-bottom: 0; display: flex; flex-direction: column;
+    }
+    canvas#imuCanvas {
+      width: 100%; flex: 1 1 0; min-height: 120px; background: #050914;
+      border: 1px solid var(--border); border-radius: 6px; cursor: crosshair; display: block;
+    }
+
+    /* RIGHT SCROLLABLE PANEL */
+    .right-col {
+      flex: 0 0 345px; min-width: 0; height: 100%;
+      overflow-y: auto; overflow-x: hidden; padding-right: 2px;
+    }
+    @media (max-width: 1480px) {
+      .sidebar { flex: 0 0 205px; }
+      .right-col { flex: 0 0 315px; }
+    }
+    @media (max-height: 820px) {
+      .imu-card { flex: 0 0 170px; }
+      header { padding: 4px 10px; }
+      .layout { padding: 6px; gap: 6px; }
+      .card { padding: 7px; margin-bottom: 6px; }
+    }
+    @media (max-width: 1023px) {
+      .app-shell { height: auto; overflow: visible; }
+      .layout { flex-direction: column; overflow: visible; height: auto; }
+      .sidebar, .right-col, .center-col { flex: none; width: 100%; height: auto; max-height: none; overflow: visible; }
+      .video-stage { min-height: 280px; height: 340px; }
+      .imu-card { flex: none; height: 210px; }
+    }
+
+    .controls-row {
+      display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 5px;
+    }
+    button, select, input, textarea {
+      background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 5px; padding: 4px 7px; font-size: 11px; max-width: 100%; min-width: 0;
+    }
+    button { cursor: pointer; font-weight: 600; white-space: nowrap; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    button.success { background: #15803d; border-color: #22c55e; color: #fff; }
+    button.warn { background: #b45309; border-color: #f59e0b; color: #fff; }
+    button.danger { background: #991b1b; border-color: #ef4444; color: #fff; }
+    button.active-btn { background: #0369a1; border-color: #7dd3fc; }
+    .scrubber { width: 100%; accent-color: var(--accent); margin-top: 4px; height: 14px; }
+    .telemetry-strip {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px; margin-top: 4px; font-family: ui-monospace, Consolas, monospace; font-size: 10px;
+    }
+    .kv { background: var(--panel2); padding: 3px 6px; border-radius: 4px; border: 1px solid #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .kv span { color: var(--muted); display: block; font-size: 9px; }
+
+    .seg-list { display: flex; flex-direction: column; gap: 4px; max-height: 115px; overflow-y: auto; margin-bottom: 6px; }
+    .seg-row {
+      padding: 5px 7px; border-radius: 5px; background: var(--panel2); border: 1px solid var(--border);
+      cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 11px; gap: 4px;
+    }
+    .seg-row.selected { border-color: var(--accent); background: #0f2942; }
+    .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5px; }
+    label.fld { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: var(--muted); min-width: 0; }
+    .info-box {
+      background: #0b1324; border: 1px solid #1e293b; border-radius: 5px;
+      padding: 5px 7px; font-size: 10px; color: #cbd5e1; margin-top: 5px; line-height: 1.4;
+    }
+    .toast {
+      position: fixed; right: 16px; bottom: 16px; z-index: 60;
+      background: #0f172a; border: 1px solid var(--accent); color: #fff;
+      padding: 8px 12px; border-radius: 8px; display: none; max-width: 420px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.45);
+    }
+    kbd {
+      background: #1e293b; border: 1px solid #475569; border-radius: 3px;
+      padding: 0 4px; font-family: monospace; font-size: 10px; color: #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+<header>
+  <div class="brand">
+    <button id="btnToggleSidebar" onclick="toggleSidebar()" title="Thu gọn/mở danh sách Trial">◀ DS Trial</button>
+    <span>watch_clock · M08.2/M08.3 Ground Truth</span>
+    <span id="hdrProgress" class="badge info">0/15 đã xác minh</span>
+    <span id="hdrSplitRole" class="badge">...</span>
+  </div>
+  <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+    <button id="btnBlindReview" onclick="toggleBlindReview()" title="Ẩn nhãn dự kiến & tên file gợi ý khi soi video">👁 Blind Review: TẮT</button>
+    <button class="success" onclick="saveCurrentTrial()" title="Ctrl+S">Lưu & Xuất CSV (Ctrl+S)</button>
+    <a href="/" style="color:var(--accent); text-decoration:none; font-size:11px;">← Collector</a>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- LEFT SIDEBAR -->
+  <aside class="card sidebar" id="trialSidebar">
+    <h3>19 phiên (T050–T068)</h3>
+    <div id="trialList">Đang tải...</div>
+  </aside>
+
+  <!-- CENTER: VIDEO PLAYER + IMU TIMELINE -->
+  <main class="center-col">
+    <div class="card video-card">
+      <h3>
+        <span id="centerTitle" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Chọn phiên bên trái</span>
+        <span style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+          <label style="font-size:10px; color:var(--muted); display:flex; align-items:center; gap:3px;">
+            <input type="checkbox" id="chkFrameMode" onchange="togglePlayerMode()"> Server Frame (PTS)
+          </label>
+          <select id="selRotate" onchange="onRotateChange()" title="Xoay video thủ công">
+            <option value="0">Xoay: Auto</option>
+            <option value="90">Xoay +90°</option>
+            <option value="180">Xoay 180°</option>
+            <option value="270">Xoay 270°</option>
+          </select>
+        </span>
+      </h3>
+
+      <div class="video-stage" id="videoStage">
+        <div class="video-transform" id="videoTransformWrap">
+          <video id="nativeVideo" preload="metadata" playsinline></video>
+          <img id="frameImg" style="display:none;" alt="Video frame"/>
+        </div>
+        <div class="roi-box-overlay" id="roiBoxOverlay"><span>ROI bàn chân (tham chiếu)</span></div>
+        <div id="noVideoBanner" style="display:none; color:var(--muted);">Phiên DRAFT không có video</div>
+      </div>
+
+      <input type="range" id="vidScrubber" class="scrubber" min="0" max="100" step="0.01" value="0" oninput="onScrub(this.value)">
+
+      <div class="controls-row">
+        <button class="primary" id="btnPlay" onclick="togglePlay()">▶ Phát (Space)</button>
+        <button onclick="stepFrames(-5)" title="Shift+←">-5f</button>
+        <button onclick="stepFrames(-1)" title="←">-1f</button>
+        <button onclick="stepFrames(1)" title="→">+1f</button>
+        <button onclick="stepFrames(5)" title="Shift+→">+5f</button>
+        <button class="spd-btn" data-spd="0.25" onclick="setSpeed(0.25)">0.25x</button>
+        <button class="spd-btn" data-spd="0.5" onclick="setSpeed(0.5)">0.5x</button>
+        <button class="spd-btn active-btn" data-spd="1" onclick="setSpeed(1)">1x</button>
+        <span style="color:var(--border);">|</span>
+        <span style="color:var(--muted); font-size:10px;">Zoom:</span>
+        <button class="zm-btn active-btn" data-zm="1" onclick="setVideoZoom(1)">1x</button>
+        <button class="zm-btn" data-zm="2" onclick="setVideoZoom(2)">2x</button>
+        <button class="zm-btn" data-zm="4" onclick="setVideoZoom(4)">4x</button>
+        <button onclick="focusFootRoi()" title="Phóng to và canh vùng bàn chân tiếp đất">ROI Bàn chân</button>
+        <button onclick="toggleRoiGuide()" id="btnRoiGuide" title="Hiện/ẩn khung ROI tham chiếu">Khung ROI</button>
+      </div>
+
+      <div class="controls-row" id="repClipRow">
+        <span style="color:var(--muted); font-size:10px;">5 mốc steady:</span>
+        <button onclick="jumpRepPct(10)">10%</button>
+        <button onclick="jumpRepPct(30)">30%</button>
+        <button onclick="jumpRepPct(50)">50%</button>
+        <button onclick="jumpRepPct(70)">70%</button>
+        <button onclick="jumpRepPct(90)">90%</button>
+        <span style="color:var(--muted); font-size:10px; margin-left:auto;">
+          <kbd>Space</kbd> Phát · <kbd>←/→</kbd> 1f · <kbd>[/]</kbd> Đoạn · <kbd>N</kbd> Đếm bước
+        </span>
+      </div>
+
+      <div class="telemetry-strip">
+        <div class="kv"><span>Video PTS</span><b id="kvVidT">0.000 s</b></div>
+        <div class="kv"><span>Frame</span><b id="kvFrame">0 / 0</b></div>
+        <div class="kv"><span>IMU Time</span><b id="kvImuT">0.000 s</b></div>
+        <div class="kv"><span>PTS / VFR</span><b id="kvPtsSrc">-</b></div>
+        <div class="kv"><span>Zoom / Res</span><b id="kvRes">1x · -</b></div>
+      </div>
+    </div>
+
+    <div class="card imu-card">
+      <h3>
+        <span>Biểu đồ IMU đồng bộ (Zoom quanh Playhead & Clipping)</span>
+        <span style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+          <button class="iz-btn active-btn" data-win="0" onclick="setImuZoom(0)">Toàn phiên</button>
+          <button class="iz-btn" data-win="10" onclick="setImuZoom(10)">10s</button>
+          <button class="iz-btn" data-win="5" onclick="setImuZoom(5)">5s</button>
+          <button class="iz-btn" data-win="2" onclick="setImuZoom(2)">2s</button>
+          <select id="selImuChannel" onchange="drawImuChart()">
+            <option value="mag">|a| (g) & |ω| (dps)</option>
+            <option value="axes">ax, ay, az (g)</option>
+          </select>
+          <label style="font-size:10px; color:var(--muted); display:flex; align-items:center; gap:2px;">
+            <input type="checkbox" id="chkShowSteps" checked onchange="drawImuChart()"> Bước
+          </label>
+          <span id="imuClipBadge" class="badge">Clip: 0</span>
+        </span>
+      </h3>
+      <canvas id="imuCanvas" width="920" height="150"></canvas>
+      <div style="font-size:10px; color:var(--muted); margin-top:3px; display:flex; gap:10px; flex-wrap:wrap;">
+        <span>⬜ Playhead</span>
+        <span style="color:#86efac;">🟩 Đã xác minh</span>
+        <span style="color:#fde68a;">🟨 Chờ/Transition</span>
+        <span style="color:#d8b4fe;">🟪 Uncertain</span>
+        <span style="color:#fca5a5;">🟥 Invalid/Clipping</span>
+        <span style="color:#fb923c;">◆ Bước chân video</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- RIGHT SCROLLABLE PANEL -->
+  <aside class="right-col">
+    <div class="card">
+      <h3>
+        <span>1. Đồng bộ Video ↔ IMU (M08.2)</span>
+        <button onclick="recomputeAutoSync()">Auto-Sync</button>
+      </h3>
+      <div class="grid2">
+        <label class="fld">Offset (s) [t_imu = t_vid*(1+d)+off]
+          <input type="number" id="inpOffset" step="0.05" onchange="onOffsetInputChange()">
+        </label>
+        <label class="fld">Drift (s/s)
+          <input type="number" id="inpDrift" step="0.0001" onchange="onOffsetInputChange()">
+        </label>
+      </div>
+      <div class="controls-row">
+        <button onclick="nudgeOffset(-1.0)">-1s</button>
+        <button onclick="nudgeOffset(-0.25)">-0.25s</button>
+        <button onclick="nudgeOffset(-0.05)">-0.05s</button>
+        <button onclick="nudgeOffset(0.05)">+0.05s</button>
+        <button onclick="nudgeOffset(0.25)">+0.25s</button>
+        <button onclick="nudgeOffset(1.0)">+1s</button>
+      </div>
+      <div class="grid2" style="margin-top:5px;">
+        <label class="fld">Sync Confidence
+          <select id="selSyncConf">
+            <option value="SEGMENT_HIGH">SEGMENT_HIGH (±0.5s)</option>
+            <option value="SEGMENT_MED">SEGMENT_MED (±1.0s)</option>
+            <option value="WALL_CLOCK_ONLY">WALL_CLOCK_ONLY (±2s)</option>
+            <option value="MANUAL_VERIFIED">MANUAL_VERIFIED</option>
+            <option value="NO_VIDEO">NO_VIDEO</option>
+          </select>
+        </label>
+        <label class="fld">Tốc độ & Nguồn
+          <input type="text" id="inpSpeedInfo" readonly>
+        </label>
+      </div>
+      <div id="syncAutoNote" class="info-box"></div>
+    </div>
+
+    <div class="card">
+      <h3>
+        <span>2. Xác minh đoạn & Nhãn (M08.3)</span>
+        <span style="display:flex; gap:4px;">
+          <button onclick="addSegment()">+ Đoạn</button>
+          <button class="danger" onclick="deleteSelectedSegment()">Xóa</button>
+        </span>
+      </h3>
+      <div class="seg-list" id="segList"></div>
+
+      <div class="controls-row" style="margin-bottom:5px;">
+        <button class="primary" onclick="markSegmentBound('start')">Đặt Start ([)</button>
+        <button class="primary" onclick="markSegmentBound('end')">Đặt End (])</button>
+      </div>
+      <div class="grid2">
+        <label class="fld">Video Start (s)
+          <input type="number" id="inpVidStart" step="0.1" onchange="onSegmentBoundInput('video')">
+        </label>
+        <label class="fld">Video End (s)
+          <input type="number" id="inpVidEnd" step="0.1" onchange="onSegmentBoundInput('video')">
+        </label>
+        <label class="fld">IMU Start (s)
+          <input type="number" id="inpImuStart" step="0.1" onchange="onSegmentBoundInput('imu')">
+        </label>
+        <label class="fld">IMU End (s)
+          <input type="number" id="inpImuEnd" step="0.1" onchange="onSegmentBoundInput('imu')">
+        </label>
+      </div>
+
+      <div class="grid2" style="margin-top:5px;">
+        <label class="fld">Nhãn tiếp đất / đoạn
+          <select id="selSegLabel" onchange="updateSelectedSegmentFields()">
+            <option value="PENDING">PENDING (Chờ xác minh)</option>
+            <option value="HEEL">HEEL (Chạm gót)</option>
+            <option value="FOREFOOT">FOREFOOT (Chạm mũi)</option>
+            <option value="MIDFOOT">MIDFOOT (Giữa bàn chân)</option>
+            <option value="UNCERTAIN">UNCERTAIN (Không rõ)</option>
+            <option value="TRANSITION">TRANSITION (Chuyển tiếp)</option>
+            <option value="INVALID">INVALID (Loại / Clipping)</option>
+          </select>
+        </label>
+        <label class="fld">Phương pháp xác minh
+          <select id="selSegMethod" onchange="updateSelectedSegmentFields()">
+            <option value="PROTOCOL_LABEL">PROTOCOL_LABEL (Chưa xem)</option>
+            <option value="PARTIAL_VIDEO_VERIFIED">PARTIAL_VIDEO_VERIFIED</option>
+            <option value="VIDEO_VERIFIED">VIDEO_VERIFIED</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="fld" style="margin-top:5px;">Phạm vi đã kiểm tra video
+        <select id="selSegScope" onchange="updateSelectedSegmentFields()">
+          <option value="UNSPECIFIED">UNSPECIFIED (Chưa xác định)</option>
+          <option value="5_REP_CLIPS">5_REP_CLIPS (Đã xem 5 mốc 10/30/50/70/90%)</option>
+          <option value="FULL_SEGMENT">FULL_SEGMENT (Đã xem đầy đủ cả đoạn)</option>
+        </select>
+      </label>
+
+      <div class="controls-row">
+        <button class="success" onclick="quickVerifySegment('VIDEO_VERIFIED', 'FULL_SEGMENT')">VIDEO_VERIFIED (Đầy đủ)</button>
+        <button class="warn" onclick="quickVerifySegment('PARTIAL_VIDEO_VERIFIED', '5_REP_CLIPS')">5 mốc (Partial)</button>
+      </div>
+
+      <label class="fld" style="margin-top:5px;">Ghi chú đoạn
+        <input type="text" id="inpSegNotes" onchange="updateSelectedSegmentFields()" placeholder="Ghi chú góc chân, chuyển tiếp, clipping...">
+      </label>
+
+      <div id="usabilitySummary" style="margin-top:6px; display:flex; gap:5px; flex-wrap:wrap;"></div>
+    </div>
+
+    <div class="card">
+      <h3>
+        <span>3. Kiểm đếm Step Counter (Video + GT)</span>
+        <button class="primary" id="btnRunVidStep" onclick="runVideoStepDetect()">Đếm bước Video (OpenCV)</button>
+      </h3>
+      <div class="grid2">
+        <label class="fld">step_count_gt (Số bước chốt)
+          <input type="number" id="inpStepGt" min="0" step="1" onchange="updateUsabilityBadges()">
+        </label>
+        <label class="fld">Trạng thái Step GT
+          <select id="selStepMethod" onchange="updateUsabilityBadges()">
+            <option value="META_UNVERIFIED">META_UNVERIFIED (Chưa xác minh)</option>
+            <option value="VIDEO_AUTO_ESTIMATED">VIDEO_AUTO_ESTIMATED (CV tham khảo)</option>
+            <option value="VIDEO_MANUAL_COUNT">VIDEO_MANUAL_COUNT (Đếm tay)</option>
+            <option value="VIDEO_VERIFIED">VIDEO_VERIFIED (Đã xác nhận)</option>
+            <option value="META_ORIGINAL">META_ORIGINAL (Cũ chưa xác minh)</option>
+            <option value="VIDEO_RECOUNTED">VIDEO_RECOUNTED (Cũ)</option>
+            <option value="UNCERTAIN">UNCERTAIN (Không chắc chắn)</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid2" style="margin-top:5px;">
+        <label class="fld">step_gt_start_s (IMU)
+          <input type="number" id="inpStepStart" step="0.1">
+        </label>
+        <label class="fld">step_gt_end_s (IMU)
+          <input type="number" id="inpStepEnd" step="0.1">
+        </label>
+      </div>
+      <div class="grid2" style="margin-top:5px;">
+        <label class="fld">Phạm vi đếm bước
+          <select id="selStepScope">
+            <option value="STD_60S_VIDEO_STEP">STD_60S_VIDEO_STEP (60s chuẩn)</option>
+            <option value="FULL_SESSION">FULL_SESSION (Toàn phiên)</option>
+            <option value="ACTIVE_SEGMENT">ACTIVE_SEGMENT (Cả đoạn chạy)</option>
+            <option value="STEADY_SEGMENT">STEADY_SEGMENT (Đoạn steady)</option>
+            <option value="CUSTOM_SEGMENT">CUSTOM_SEGMENT (Tùy chọn)</option>
+            <option value="UNKNOWN">UNKNOWN</option>
+          </select>
+        </label>
+        <div style="display:flex; gap:3px; align-items:flex-end; flex-wrap:wrap;">
+          <button onclick="setStepRangeStd60()" title="Đề xuất đoạn 60s chuẩn hóa">60s chuẩn</button>
+          <button onclick="setStepRangeFromSelected()" title="Lấy start/end từ đoạn chọn">Đoạn</button>
+          <button onclick="setStepRangeFull()" title="Lấy toàn phiên">Full</button>
+        </div>
+      </div>
+
+      <div class="controls-row" style="margin-top:6px;">
+        <button onclick="addStepMarkerAtPlayhead()" title="Phím B">+ Bước (B)</button>
+        <button class="danger" onclick="removeNearestStepMarker()" title="Phím X">- Xóa bước gần (X)</button>
+        <button class="success" onclick="applyAndVerifyMarkers()" title="Dùng số dấu bước và xác nhận VIDEO_VERIFIED">Chốt <span id="markerCountSpan">0</span> bước → VERIFIED</button>
+      </div>
+      <div id="stepMarkerStrip" class="seg-list" style="max-height:70px; margin-top:4px; margin-bottom:4px;"></div>
+
+      <div class="controls-row">
+        <button class="primary" onclick="tapManualStep()">Tap đếm +1 (N): <span id="tapCountSpan">0</span></button>
+        <button onclick="applyTapCount()">Áp dụng tap</button>
+        <button onclick="resetTapCount()">Reset</button>
+        <button onclick="runStepAssist()" title="Ước lượng IMU tham khảo">IMU ref</button>
+      </div>
+      <div id="videoStepInfo" class="info-box"></div>
+      <div id="stepAssistInfo" class="info-box"></div>
+    </div>
+
+    <div class="card">
+      <h3>Ghi chú & Metadata gốc (bảo toàn)</h3>
+      <div id="origMetaInfo" style="font-size:10px; color:var(--muted); margin-bottom:5px;"></div>
+      <textarea id="inpTrialNotes" rows="2" style="width:100%;" placeholder="Ghi chú tổng phiên..."></textarea>
+    </div>
+  </aside>
+</div>
+</div>
+
+<div class="toast" id="toastBox"></div>
+
+<script>
+let allTrials = [];
+let currentTrialId = null;
+let detail = null;
+let selectedSegIdx = 0;
+let speedRate = 1.0;
+let useFrameMode = false;
+let isPlayingFrameMode = false;
+let currentVideoT = 0.0;
+let currentFrameIdx = 0;
+let frameLoopTimer = null;
+let frameFetchInFlight = false;
+let manualTapCount = 0;
+let blindReview = false;
+let imuZoomWindowS = 0; // 0 = full session, else 10 / 5 / 2 seconds around playhead
+let videoZoom = 1;
+let panX = 0;
+let panY = 0;
+let isDraggingVideo = false;
+let dragStartX = 0;
+let dragStartY = 0;
+let showRoiGuide = false;
+
+function showToast(msg, ms = 3200) {
+  const box = document.getElementById("toastBox");
+  box.textContent = msg;
+  box.style.display = "block";
+  clearTimeout(box._t);
+  box._t = setTimeout(() => { box.style.display = "none"; }, ms);
+}
+
+async function fetchJson(url, opts = {}) {
+  const res = await fetch(url, opts);
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(`${res.status}: ${txt}`);
+  }
+  return await res.json();
+}
+
+function toggleSidebar() {
+  const sb = document.getElementById("trialSidebar");
+  sb.classList.toggle("collapsed");
+  document.getElementById("btnToggleSidebar").textContent = sb.classList.contains("collapsed") ? "▶ DS Trial" : "◀ DS Trial";
+  setTimeout(drawImuChart, 180);
+}
+
+function toggleBlindReview() {
+  blindReview = !blindReview;
+  const btn = document.getElementById("btnBlindReview");
+  btn.textContent = blindReview ? "🙈 Blind Review: BẬT" : "👁 Blind Review: TẮT";
+  btn.classList.toggle("active-btn", blindReview);
+  renderTrialListItems();
+  updateTitleAndOrigMeta();
+}
+
+function updateTitleAndOrigMeta() {
+  if (!detail?.annotation) return;
+  const ann = detail.annotation;
+  const ims = detail.imu_meta_summary;
+  if (blindReview) {
+    document.getElementById("centerTitle").textContent =
+      `${ann.trial_id} · ${ann.participant} · [BLIND REVIEW — đã ẩn nhãn & tên file]`;
+    document.getElementById("origMetaInfo").textContent =
+      `[Blind Review bật: đã ẩn intended_label, speed gợi ý & notes gốc để tránh thiên lệch]`;
+  } else {
+    document.getElementById("centerTitle").textContent =
+      `${ann.trial_id} · ${ann.participant} · Dự kiến: ${ann.intended_label} (${ann.speed_kmh ?? "?"} km/h)`;
+    if (ims) {
+      document.getElementById("origMetaInfo").textContent =
+        `Gốc meta: speed=${ims.speed_original ?? "?"} km/h · step=${ims.step_count_gt_original ?? "-"} · notes="${ims.notes_original}"`;
+    }
+  }
+}
+
+function applyVideoZoomPan() {
+  const wrap = document.getElementById("videoTransformWrap");
+  wrap.style.transform = `translate(${panX}px, ${panY}px) scale(${videoZoom})`;
+  const vm = detail?.video_meta;
+  document.getElementById("kvRes").textContent = vm ? `${videoZoom}x · ${vm.width}x${vm.height}` : `${videoZoom}x`;
+}
+
+function setVideoZoom(z) {
+  videoZoom = z;
+  if (z === 1) { panX = 0; panY = 0; }
+  document.querySelectorAll(".zm-btn").forEach(b => b.classList.toggle("active-btn", parseInt(b.dataset.zm, 10) === z));
+  applyVideoZoomPan();
+}
+
+function focusFootRoi() {
+  const stage = document.getElementById("videoStage");
+  const h = stage.clientHeight || 360;
+  videoZoom = 2;
+  panX = 0;
+  panY = Math.round(-h * 0.28);
+  document.querySelectorAll(".zm-btn").forEach(b => b.classList.toggle("active-btn", parseInt(b.dataset.zm, 10) === 2));
+  applyVideoZoomPan();
+  showToast("Đã zoom 2x vào vùng bàn chân (kéo chuột để pan tự do)");
+}
+
+function toggleRoiGuide() {
+  showRoiGuide = !showRoiGuide;
+  document.getElementById("roiBoxOverlay").style.display = showRoiGuide ? "block" : "none";
+  document.getElementById("btnRoiGuide").classList.toggle("active-btn", showRoiGuide);
+}
+
+const vidStageEl = document.getElementById("videoStage");
+vidStageEl.addEventListener("mousedown", (ev) => {
+  if (videoZoom <= 1) return;
+  isDraggingVideo = true;
+  dragStartX = ev.clientX - panX;
+  dragStartY = ev.clientY - panY;
+  vidStageEl.style.cursor = "grabbing";
+});
+window.addEventListener("mousemove", (ev) => {
+  if (!isDraggingVideo) return;
+  panX = ev.clientX - dragStartX;
+  panY = ev.clientY - dragStartY;
+  applyVideoZoomPan();
+});
+window.addEventListener("mouseup", () => {
+  if (isDraggingVideo) {
+    isDraggingVideo = false;
+    vidStageEl.style.cursor = videoZoom > 1 ? "grab" : "default";
+  }
+});
+
+function setImuZoom(winS) {
+  imuZoomWindowS = winS;
+  document.querySelectorAll(".iz-btn").forEach(b => b.classList.toggle("active-btn", parseFloat(b.dataset.win) === winS));
+  drawImuChart();
+}
+
+function imuTimeFromVideo(vidT) {
+  const off = parseFloat(document.getElementById("inpOffset").value || "0") || 0;
+  const drf = parseFloat(document.getElementById("inpDrift").value || "0") || 0;
+  return vidT * (1.0 + drf) + off;
+}
+
+function videoTimeFromImu(imuT) {
+  const off = parseFloat(document.getElementById("inpOffset").value || "0") || 0;
+  const drf = parseFloat(document.getElementById("inpDrift").value || "0") || 0;
+  const scale = Math.max(0.5, 1.0 + drf);
+  return Math.max(0.0, (imuT - off) / scale);
+}
+
+function renderTrialListItems() {
+  const container = document.getElementById("trialList");
+  container.innerHTML = "";
+  const groups = {};
+  for (const t of allTrials) {
+    const g = blindReview ? (t.has_video ? "Danh sách kiểm tra (Blind)" : "Draft") : (t.dataset_group || "Khác");
+    if (!groups[g]) groups[g] = [];
+    groups[g].push(t);
+  }
+  for (const [gName, items] of Object.entries(groups)) {
+    const gt = document.createElement("div");
+    gt.className = "group-title";
+    gt.textContent = gName;
+    container.appendChild(gt);
+    for (const t of items) {
+      const div = document.createElement("div");
+      div.className = "trial-item" + (t.trial_id === currentTrialId ? " active" : "");
+      div.onclick = () => selectTrial(t.trial_id);
+      let badgeCls = "badge";
+      if (t.status === "VIDEO_VERIFIED") badgeCls = "badge ok";
+      else if (t.status === "PARTIAL_VIDEO_VERIFIED") badgeCls = "badge warn";
+      else if (t.status === "DRAFT_NO_VIDEO") badgeCls = "badge err";
+      const labelText = blindReview ? "[ẨN]" : `${t.intended_label} · ${t.speed_kmh ?? "?"}km/h`;
+      const holdoutTag = (!blindReview && t.dataset_split_role === "NATURAL_HOLDOUT_EVAL") ? " · Holdout" : "";
+      div.innerHTML = `
+        <div class="trial-top">
+          <span>${t.trial_id} · ${t.participant}</span>
+          <span class="${badgeCls}">${t.status === "PROTOCOL_LABEL" ? "CHỜ VIDEO" : t.status.replace("_VERIFIED", "")}</span>
+        </div>
+        <div class="trial-sub">
+          <span>${labelText}${holdoutTag}</span>
+          <span>Bước: ${t.step_count_gt ?? "-"}</span>
+        </div>`;
+      container.appendChild(div);
+    }
+  }
+}
+
+async function loadTrialList(preserveSelection = true) {
+  const data = await fetchJson("/api/gt/trials");
+  allTrials = data.trials || [];
+  const totalWithVid = allTrials.filter(t => t.has_video).length;
+  const verifiedCnt = allTrials.filter(t => t.status === "VIDEO_VERIFIED" || t.status === "PARTIAL_VIDEO_VERIFIED").length;
+  document.getElementById("hdrProgress").textContent = `${verifiedCnt}/${totalWithVid} đã xác minh`;
+  renderTrialListItems();
+  if (!preserveSelection || !currentTrialId) {
+    const first = allTrials.find(t => t.trial_id === "T063") || allTrials.find(t => t.has_video) || allTrials[0];
+    if (first) await selectTrial(first.trial_id);
+  }
+}
+
+async function selectTrial(trialId) {
+  stopAllPlayback();
+  currentTrialId = trialId;
+  detail = await fetchJson(`/api/gt/trials/${trialId}`);
+  const ann = detail.annotation;
+  const vm = detail.video_meta;
+
+  updateTitleAndOrigMeta();
+  const roleEl = document.getElementById("hdrSplitRole");
+  roleEl.textContent = detail.dataset_split_role;
+  roleEl.className = "badge " + (detail.dataset_split_role === "NATURAL_HOLDOUT_EVAL" ? "warn" : "info");
+
+  document.getElementById("inpOffset").value = Number(ann.offset_s || 0).toFixed(3);
+  document.getElementById("inpDrift").value = Number(ann.drift_s_per_s || 0).toFixed(6);
+  document.getElementById("selSyncConf").value = ann.sync_confidence || "SEGMENT_MED";
+  document.getElementById("inpSpeedInfo").value = `${ann.speed_kmh ?? "?"} km/h (${ann.speed_source})`;
+  document.getElementById("inpStepGt").value = ann.step_count_gt ?? "";
+  document.getElementById("inpStepStart").value = Number(ann.step_gt_start_s ?? 0).toFixed(2);
+  document.getElementById("inpStepEnd").value = Number(ann.step_gt_end_s ?? (detail.imu_series?.duration_s || 0)).toFixed(2);
+  document.getElementById("selStepScope").value = ann.step_count_scope || "FULL_SESSION";
+  document.getElementById("selStepMethod").value = ann.step_count_method || "META_UNVERIFIED";
+  document.getElementById("selRotate").value = String(ann.manual_rotation_deg || 0);
+  document.getElementById("inpTrialNotes").value = ann.trial_notes || "";
+  resetTapCount();
+
+  const ims = detail.imu_meta_summary;
+  if (ims) {
+    document.getElementById("imuClipBadge").textContent =
+      `ACC clip: ${ims.acc_clip_total} · GYR clip: ${ims.gyr_clip_total} · ts_inv: ${ims.ts_invalid_total}`;
+    document.getElementById("imuClipBadge").className =
+      "badge " + ((ims.acc_clip_total + ims.gyr_clip_total) > 0 ? "err" : "ok");
+  }
+
+  const prop = detail.proposal;
+  document.getElementById("syncAutoNote").innerHTML = prop
+    ? `<b>M08.2:</b> ${prop.sync_method} · active=[${prop.imu_active_start_s}–${prop.imu_active_end_s}s] · steady=[${prop.imu_start_s}–${prop.imu_end_s}s]<br>` +
+      `<b>Cadence FFT:</b> ${(prop.cadence_hz * 60).toFixed(1)} SPM (${prop.cadence_hz} Hz)`
+    : "";
+
+  const vidEl = document.getElementById("nativeVideo");
+  const imgEl = document.getElementById("frameImg");
+  const noVid = document.getElementById("noVideoBanner");
+  const scrub = document.getElementById("vidScrubber");
+
+  if (ann.has_video && vm) {
+    noVid.style.display = "none";
+    scrub.max = vm.duration_s;
+    scrub.value = 0;
+    document.getElementById("kvPtsSrc").textContent = `${vm.pts_source} (${vm.vfr ? "VFR" : "CFR"} ${vm.fps_mean}fps)`;
+    vidEl.onerror = () => {
+      if (!useFrameMode) {
+        useFrameMode = true;
+        document.getElementById("chkFrameMode").checked = true;
+        showToast("Trình duyệt không giải mã HEVC .MOV — tự chuyển Server Frame Mode.");
+        applyPlayerVisibility();
+        seekVideoTo(0.0);
+      }
+    };
+    vidEl.src = `/api/gt/video/${trialId}`;
+    vidEl.load();
+    applyPlayerVisibility();
+    applyNativeRotation();
+    applyVideoZoomPan();
+    currentVideoT = 0.0;
+    currentFrameIdx = 0;
+    if (useFrameMode) {
+      await fetchAndShowFrame({ frame_idx: 0 });
+    } else {
+      updateTimeTelemetry(0.0, 0);
+    }
+  } else {
+    vidEl.removeAttribute("src");
+    vidEl.style.display = "none";
+    imgEl.style.display = "none";
+    noVid.style.display = "block";
+    document.getElementById("kvPtsSrc").textContent = "N/A";
+    document.getElementById("kvRes").textContent = "N/A";
+  }
+
+  selectedSegIdx = 0;
+  renderSegments();
+  renderStepMarkersInfo();
+  drawImuChart();
+  await runStepAssist();
+  renderTrialListItems();
+}
+
+function applyPlayerVisibility() {
+  const vidEl = document.getElementById("nativeVideo");
+  const imgEl = document.getElementById("frameImg");
+  if (!detail?.annotation?.has_video) return;
+  vidEl.style.display = useFrameMode ? "none" : "block";
+  imgEl.style.display = useFrameMode ? "block" : "none";
+}
+
+function applyNativeRotation() {
+  const rot = parseInt(document.getElementById("selRotate").value || "0", 10);
+  document.getElementById("nativeVideo").style.transform = rot ? `rotate(${rot}deg)` : "";
+}
+
+async function onRotateChange() {
+  applyNativeRotation();
+  if (useFrameMode && detail?.annotation?.has_video) {
+    await fetchAndShowFrame({ frame_idx: currentFrameIdx });
+  }
+}
+
+async function togglePlayerMode() {
+  stopAllPlayback();
+  useFrameMode = document.getElementById("chkFrameMode").checked;
+  applyPlayerVisibility();
+  if (useFrameMode && detail?.annotation?.has_video) {
+    await fetchAndShowFrame({ t_s: currentVideoT });
+  } else if (detail?.annotation?.has_video) {
+    document.getElementById("nativeVideo").currentTime = currentVideoT;
+  }
+}
+
+function updateTimeTelemetry(vidT, fIdx) {
+  currentVideoT = vidT;
+  currentFrameIdx = fIdx;
+  const imuT = imuTimeFromVideo(vidT);
+  const totalF = detail?.video_meta?.frame_count || 0;
+  document.getElementById("kvVidT").textContent = `${vidT.toFixed(3)} s`;
+  document.getElementById("kvFrame").textContent = `${fIdx} / ${totalF}`;
+  document.getElementById("kvImuT").textContent = `${imuT.toFixed(3)} s`;
+  document.getElementById("vidScrubber").value = String(vidT);
+  drawImuChart();
+}
+
+async function fetchAndShowFrame({ frame_idx = null, t_s = null }) {
+  if (!currentTrialId || !detail?.annotation?.has_video || frameFetchInFlight) return;
+  frameFetchInFlight = true;
+  try {
+    const rot = parseInt(document.getElementById("selRotate").value || "0", 10);
+    const param = frame_idx !== null ? `frame_idx=${Math.max(0, Math.round(frame_idx))}` : `t_s=${Math.max(0, t_s).toFixed(4)}`;
+    const res = await fetch(`/api/gt/frame/${currentTrialId}?${param}&rotate_deg=${rot}&max_width=960`);
+    if (!res.ok) return;
+    const fIdx = parseInt(res.headers.get("X-Frame-Idx") || "0", 10);
+    const ptsS = parseFloat(res.headers.get("X-Pts-S") || "0");
+    const blob = await res.blob();
+    const imgEl = document.getElementById("frameImg");
+    if (imgEl._lastUrl) URL.revokeObjectURL(imgEl._lastUrl);
+    imgEl._lastUrl = URL.createObjectURL(blob);
+    imgEl.src = imgEl._lastUrl;
+    updateTimeTelemetry(ptsS, fIdx);
+  } finally {
+    frameFetchInFlight = false;
+  }
+}
+
+async function seekVideoTo(t_s) {
+  if (!detail?.annotation?.has_video) return;
+  const maxDur = detail.video_meta?.duration_s || 0;
+  const clamped = Math.max(0, Math.min(t_s, maxDur));
+  if (useFrameMode) {
+    await fetchAndShowFrame({ t_s: clamped });
+  } else {
+    const vidEl = document.getElementById("nativeVideo");
+    vidEl.currentTime = clamped;
+    const ptsInfo = await fetchJson(`/api/gt/pts/${currentTrialId}?t_s=${clamped.toFixed(4)}`);
+    updateTimeTelemetry(ptsInfo.pts_s, ptsInfo.frame_idx);
+  }
+}
+
+async function stepFrames(delta) {
+  if (!detail?.annotation?.has_video) return;
+  stopAllPlayback();
+  const nextF = Math.max(0, Math.min((detail.video_meta?.frame_count || 1) - 1, currentFrameIdx + delta));
+  if (useFrameMode) {
+    await fetchAndShowFrame({ frame_idx: nextF });
+  } else {
+    const ptsInfo = await fetchJson(`/api/gt/pts/${currentTrialId}?frame_idx=${nextF}`);
+    const vidEl = document.getElementById("nativeVideo");
+    vidEl.pause();
+    vidEl.currentTime = ptsInfo.pts_s;
+    updateTimeTelemetry(ptsInfo.pts_s, ptsInfo.frame_idx);
+  }
+}
+
+function setSpeed(spd) {
+  speedRate = spd;
+  document.querySelectorAll(".spd-btn").forEach(b => b.classList.toggle("active-btn", parseFloat(b.dataset.spd) === spd));
+  document.getElementById("nativeVideo").playbackRate = spd;
+}
+
+function stopAllPlayback() {
+  const vidEl = document.getElementById("nativeVideo");
+  if (!vidEl.paused) vidEl.pause();
+  isPlayingFrameMode = false;
+  if (frameLoopTimer) { cancelAnimationFrame(frameLoopTimer); frameLoopTimer = null; }
+  document.getElementById("btnPlay").textContent = "▶ Phát (Space)";
+}
+
+function togglePlay() {
+  if (!detail?.annotation?.has_video) return;
+  if (!useFrameMode) {
+    const vidEl = document.getElementById("nativeVideo");
+    if (vidEl.paused) {
+      vidEl.playbackRate = speedRate;
+      vidEl.play().catch(() => {
+        useFrameMode = true;
+        document.getElementById("chkFrameMode").checked = true;
+        applyPlayerVisibility();
+        startFramePlayback();
+      });
+      document.getElementById("btnPlay").textContent = "⏸ Dừng (Space)";
+    } else {
+      stopAllPlayback();
+    }
+  } else {
+    if (isPlayingFrameMode) stopAllPlayback();
+    else startFramePlayback();
+  }
+}
+
+function startFramePlayback() {
+  isPlayingFrameMode = true;
+  document.getElementById("btnPlay").textContent = "⏸ Dừng Frame";
+  let lastWall = performance.now();
+  const tick = async () => {
+    if (!isPlayingFrameMode) return;
+    const now = performance.now();
+    const dt = (now - lastWall) / 1000.0;
+    lastWall = now;
+    const nextT = currentVideoT + dt * speedRate;
+    const dur = detail?.video_meta?.duration_s || 0;
+    if (nextT >= dur) { stopAllPlayback(); return; }
+    await fetchAndShowFrame({ t_s: nextT });
+    if (isPlayingFrameMode) frameLoopTimer = requestAnimationFrame(tick);
+  };
+  frameLoopTimer = requestAnimationFrame(tick);
+}
+
+document.getElementById("nativeVideo").addEventListener("timeupdate", () => {
+  if (useFrameMode) return;
+  const vidEl = document.getElementById("nativeVideo");
+  const fps = detail?.video_meta?.fps_mean || 60.0;
+  updateTimeTelemetry(vidEl.currentTime, Math.round(vidEl.currentTime * fps));
+});
+
+async function onScrub(val) {
+  await seekVideoTo(parseFloat(val));
+}
+
+async function jumpRepPct(pct) {
+  if (!detail?.annotation?.has_video) return;
+  stopAllPlayback();
+  const seg = (detail.annotation.segments || [])[selectedSegIdx] || (detail.annotation.segments || [])[0];
+  let targetVidT = (detail.video_meta?.duration_s || 0) * (pct / 100.0);
+  if (seg) {
+    const i_s = Number(seg.imu_start_s || 0);
+    const i_e = Number(seg.imu_end_s || i_s);
+    targetVidT = videoTimeFromImu(i_s + (pct / 100.0) * Math.max(0.1, i_e - i_s));
+  }
+  await seekVideoTo(targetVidT);
+  showToast(`Mốc ${pct}% steady (${targetVidT.toFixed(2)}s video)`);
+}
+
+function getImuViewWindow() {
+  const dur = detail?.imu_series?.duration_s || 1.0;
+  if (!imuZoomWindowS || imuZoomWindowS >= dur) return [0.0, dur];
+  const center = imuTimeFromVideo(currentVideoT);
+  let t0 = center - imuZoomWindowS * 0.5;
+  let t1 = center + imuZoomWindowS * 0.5;
+  if (t0 < 0) { t1 = Math.min(dur, t1 - t0); t0 = 0; }
+  if (t1 > dur) { t0 = Math.max(0, t0 - (t1 - dur)); t1 = dur; }
+  return [t0, Math.max(t0 + 0.5, t1)];
+}
+
+function drawImuChart() {
+  const cvs = document.getElementById("imuCanvas");
+  const rect = cvs.getBoundingClientRect();
+  if (rect.width > 100 && rect.height > 80) {
+    cvs.width = Math.round(rect.width);
+    cvs.height = Math.round(rect.height);
+  }
+  const ctx = cvs.getContext("2d");
+  const W = cvs.width, H = cvs.height;
+  ctx.clearRect(0, 0, W, H);
+  const ser = detail?.imu_series;
+  if (!ser || !ser.t_s?.length) return;
+
+  const tArr = ser.t_s;
+  const [vStart, vEnd] = getImuViewWindow();
+  const padL = 38, padR = 40, padT = 10, padB = 18;
+  const plotW = Math.max(40, W - padL - padR);
+  const plotH = Math.max(40, H - padT - padB);
+  const xOf = (t) => padL + ((t - vStart) / Math.max(0.1, vEnd - vStart)) * plotW;
+
+  // Clip plot region
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(padL, padT, plotW, plotH);
+  ctx.clip();
+
+  // Segment shading (pending / verified / transition / uncertain / invalid / selected)
+  const segs = detail.annotation?.segments || [];
+  segs.forEach((s, idx) => {
+    const x1 = xOf(Number(s.imu_start_s || 0));
+    const x2 = xOf(Number(s.imu_end_s || 0));
+    if (x2 < padL || x1 > padL + plotW) return;
+    const lbl = s.verified_label || "PENDING";
+    const meth = s.verification_method || "PROTOCOL_LABEL";
+    let col = "rgba(245, 158, 11, 0.16)";
+    if (lbl === "INVALID") col = "rgba(239, 68, 68, 0.22)";
+    else if (lbl === "TRANSITION" || lbl === "UNCERTAIN") col = "rgba(168, 85, 247, 0.18)";
+    else if (meth === "VIDEO_VERIFIED" || meth === "PARTIAL_VIDEO_VERIFIED") col = "rgba(34, 197, 94, 0.18)";
+
+    ctx.fillStyle = col;
+    ctx.fillRect(x1, padT, Math.max(2, x2 - x1), plotH);
+    if (idx === selectedSegIdx) {
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x1, padT + 1, Math.max(2, x2 - x1), plotH - 2);
+    }
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "10px monospace";
+    ctx.fillText(`#${idx + 1} ${lbl}`, Math.max(padL + 3, x1 + 4), padT + 11);
+  });
+
+  // Clipping markers
+  const clips = [...(ser.acc_clip_events || []), ...(ser.gyr_clip_events || [])];
+  ctx.fillStyle = "rgba(239, 68, 68, 0.85)";
+  for (const c of clips) {
+    const cx = xOf(Number(c.start_s || 0));
+    if (cx < padL || cx > padL + plotW) continue;
+    ctx.fillRect(cx - 2, padT, 4, plotH);
+    ctx.font = "bold 9px monospace";
+    ctx.fillText("CLIP", cx + 3, padT + 22);
+  }
+
+  // Video-detected / user-verified foot-step markers (orange diamonds + vertical guides)
+  const chkSteps = document.getElementById("chkShowSteps");
+  const stepEvents = detail?.annotation?.step_verified_events_s || [];
+  if (chkSteps && chkSteps.checked && stepEvents.length > 0) {
+    ctx.strokeStyle = "rgba(251, 146, 60, 0.65)";
+    ctx.fillStyle = "#fb923c";
+    ctx.lineWidth = 1;
+    for (const tv of stepEvents) {
+      const ti = imuTimeFromVideo(Number(tv));
+      const sx = xOf(ti);
+      if (sx < padL || sx > padL + plotW) continue;
+      ctx.beginPath();
+      ctx.moveTo(sx, padT + 2);
+      ctx.lineTo(sx, padT + plotH);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(sx, padT + 2);
+      ctx.lineTo(sx + 3.5, padT + 6);
+      ctx.lineTo(sx, padT + 10);
+      ctx.lineTo(sx - 3.5, padT + 6);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // Waveforms
+  const chMode = document.getElementById("selImuChannel").value;
+  if (chMode === "mag") {
+    const yMax = 9.0;
+    const yOf = (g) => (padT + plotH) - (Math.min(yMax, Math.max(0, g)) / yMax) * plotH;
+    // Gyro first (amber)
+    ctx.strokeStyle = "rgba(245, 158, 11, 0.65)";
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < tArr.length; i++) {
+      if (tArr[i] < vStart - 0.1 || tArr[i] > vEnd + 0.1) continue;
+      const x = xOf(tArr[i]), y = yOf(ser.gyr_mag_dps[i] / 120.0);
+      if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Acc magnitude (sky blue)
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    started = false;
+    for (let i = 0; i < tArr.length; i++) {
+      if (tArr[i] < vStart - 0.1 || tArr[i] > vEnd + 0.1) continue;
+      const x = xOf(tArr[i]), y = yOf(ser.acc_mag_g[i]);
+      if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  } else {
+    const yOfSigned = (g) => padT + plotH / 2 - (Math.max(-8, Math.min(8, g)) / 8.5) * (plotH / 2);
+    for (const [k, c] of [["ax_g", "#38bdf8"], ["ay_g", "#22c55e"], ["az_g", "#f59e0b"]]) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i < tArr.length; i++) {
+        if (tArr[i] < vStart - 0.1 || tArr[i] > vEnd + 0.1) continue;
+        const x = xOf(tArr[i]), y = yOfSigned(ser[k][i]);
+        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+
+  // Playhead
+  if (detail?.annotation?.has_video) {
+    const imuT = imuTimeFromVideo(currentVideoT);
+    const px = xOf(imuT);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(px, padT); ctx.lineTo(px, padT + plotH);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Axes & Units
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH);
+  ctx.lineTo(padL + plotW, padT + plotH);
+  ctx.stroke();
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "9px monospace";
+  if (chMode === "mag") {
+    for (const gTick of [0, 3, 6, 9]) {
+      const yy = (padT + plotH) - (gTick / 9.0) * plotH;
+      ctx.fillText(`${gTick}g`, 4, yy + 3);
+      ctx.fillText(`${Math.round(gTick * 120)}`, W - padR + 3, yy + 3);
+    }
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillText("dps", W - padR + 4, padT + 9);
+  } else {
+    for (const gTick of [-8, -4, 0, 4, 8]) {
+      const yy = padT + plotH / 2 - (gTick / 8.5) * (plotH / 2);
+      ctx.fillText(`${gTick}g`, 4, yy + 3);
+    }
+  }
+
+  // Time ticks
+  const span = vEnd - vStart;
+  const stepTick = span <= 3 ? 0.5 : span <= 12 ? 1.0 : 15.0;
+  const tFirst = Math.ceil(vStart / stepTick) * stepTick;
+  ctx.fillStyle = "#94a3b8";
+  for (let ts = tFirst; ts <= vEnd + 1e-6; ts += stepTick) {
+    const tx = xOf(ts);
+    ctx.fillText(`${stepTick < 1 ? ts.toFixed(1) : Math.round(ts)}s`, tx - 8, H - 4);
+  }
+}
+
+document.getElementById("imuCanvas").addEventListener("click", async (ev) => {
+  if (!detail?.imu_series?.duration_s || !detail?.annotation?.has_video) return;
+  const cvs = ev.currentTarget;
+  const rect = cvs.getBoundingClientRect();
+  const x = (ev.clientX - rect.left) * (cvs.width / rect.width);
+  const padL = 38, padR = 40;
+  const plotW = Math.max(40, cvs.width - padL - padR);
+  const [vStart, vEnd] = getImuViewWindow();
+  const frac = Math.max(0, Math.min(1, (x - padL) / plotW));
+  const tImu = vStart + frac * (vEnd - vStart);
+  await seekVideoTo(videoTimeFromImu(tImu));
+});
+
+function renderSegments() {
+  const segs = detail?.annotation?.segments || [];
+  const box = document.getElementById("segList");
+  box.innerHTML = "";
+  if (selectedSegIdx >= segs.length) selectedSegIdx = Math.max(0, segs.length - 1);
+  segs.forEach((s, idx) => {
+    const row = document.createElement("div");
+    row.className = "seg-row" + (idx === selectedSegIdx ? " selected" : "");
+    row.onclick = () => { selectedSegIdx = idx; renderSegments(); drawImuChart(); };
+    const scShort = (s.verification_scope || "UNSPECIFIED") === "FULL_SEGMENT" ? "FULL" : (s.verification_scope === "5_REP_CLIPS" ? "5-CLIP" : "?");
+    row.innerHTML = `
+      <span>#${idx + 1} [${Number(s.imu_start_s).toFixed(1)}–${Number(s.imu_end_s).toFixed(1)}s]</span>
+      <span><b>${s.verified_label}</b> (${s.verification_method.replace("_VERIFIED", "")} · ${scShort})</span>`;
+    box.appendChild(row);
+  });
+
+  const cur = segs[selectedSegIdx];
+  if (cur) {
+    document.getElementById("inpVidStart").value = Number(cur.video_start_s || 0).toFixed(2);
+    document.getElementById("inpVidEnd").value = Number(cur.video_end_s || 0).toFixed(2);
+    document.getElementById("inpImuStart").value = Number(cur.imu_start_s || 0).toFixed(2);
+    document.getElementById("inpImuEnd").value = Number(cur.imu_end_s || 0).toFixed(2);
+    document.getElementById("selSegLabel").value = cur.verified_label || "PENDING";
+    document.getElementById("selSegMethod").value = cur.verification_method || "PROTOCOL_LABEL";
+    document.getElementById("selSegScope").value = cur.verification_scope || "UNSPECIFIED";
+    document.getElementById("inpSegNotes").value = cur.notes || "";
+  }
+  updateUsabilityBadges();
+}
+
+function updateUsabilityBadges() {
+  const segs = detail?.annotation?.segments || [];
+  const cur = segs[selectedSegIdx];
+  const hasVid = detail?.annotation?.has_video;
+  const stepGt = parseInt(document.getElementById("inpStepGt").value || "0", 10);
+  const stepMeth = document.getElementById("selStepMethod").value;
+  let fsOk = false;
+  if (hasVid && cur) {
+    const lblOk = ["HEEL", "FOREFOOT", "MIDFOOT"].includes(cur.verified_label);
+    const methOk = ["VIDEO_VERIFIED", "PARTIAL_VIDEO_VERIFIED"].includes(cur.verification_method);
+    fsOk = lblOk && methOk;
+  }
+  const scOk = hasVid && stepGt > 0 && stepMeth === "VIDEO_VERIFIED";
+  const fdOk = Boolean(hasVid);
+  document.getElementById("usabilitySummary").innerHTML = `
+    <span class="badge ${fsOk ? "ok" : "warn"}">Foot Strike: ${fsOk ? "Đạt" : "Chưa đạt/Chờ"}</span>
+    <span class="badge ${scOk ? "ok" : "warn"}">Step GT: ${scOk ? "VIDEO_VERIFIED" : stepMeth}</span>
+    <span class="badge ${fdOk ? "ok" : "err"}">Fall (Non-Fall): ${fdOk ? "Dùng được (trừ clip)" : "Loại"}</span>`;
+}
+
+function onOffsetInputChange() {
+  const segs = detail?.annotation?.segments || [];
+  const cur = segs[selectedSegIdx];
+  if (cur) {
+    cur.imu_start_s = Number(imuTimeFromVideo(Number(cur.video_start_s || 0)).toFixed(3));
+    cur.imu_end_s = Number(imuTimeFromVideo(Number(cur.video_end_s || 0)).toFixed(3));
+    renderSegments();
+  }
+  drawImuChart();
+}
+
+function nudgeOffset(delta) {
+  const el = document.getElementById("inpOffset");
+  el.value = (parseFloat(el.value || "0") + delta).toFixed(3);
+  document.getElementById("selSyncConf").value = "MANUAL_VERIFIED";
+  onOffsetInputChange();
+}
+
+async function recomputeAutoSync() {
+  if (!currentTrialId) return;
+  const res = await fetchJson(`/api/gt/trials/${currentTrialId}/auto_sync`, { method: "POST" });
+  const p = res.proposal;
+  document.getElementById("inpOffset").value = Number(p.offset_s).toFixed(3);
+  document.getElementById("inpDrift").value = Number(p.drift_s_per_s).toFixed(6);
+  document.getElementById("selSyncConf").value = p.sync_confidence;
+  const seg = detail?.annotation?.segments?.[0];
+  if (seg) {
+    seg.imu_start_s = p.imu_start_s;
+    seg.imu_end_s = p.imu_end_s;
+    seg.video_start_s = p.video_start_s;
+    seg.video_end_s = p.video_end_s;
+  }
+  renderSegments();
+  drawImuChart();
+  showToast(`Auto-Sync M08.2: offset=${p.offset_s}s (${p.sync_confidence})`);
+}
+
+function onSegmentBoundInput(domain) {
+  const cur = detail?.annotation?.segments?.[selectedSegIdx];
+  if (!cur) return;
+  if (domain === "video") {
+    const vs = parseFloat(document.getElementById("inpVidStart").value || "0");
+    const ve = Math.max(vs, parseFloat(document.getElementById("inpVidEnd").value || "0"));
+    cur.video_start_s = vs; cur.video_end_s = ve;
+    cur.imu_start_s = Number(imuTimeFromVideo(vs).toFixed(3));
+    cur.imu_end_s = Number(imuTimeFromVideo(ve).toFixed(3));
+  } else {
+    const is = parseFloat(document.getElementById("inpImuStart").value || "0");
+    const ie = Math.max(is, parseFloat(document.getElementById("inpImuEnd").value || "0"));
+    cur.imu_start_s = is; cur.imu_end_s = ie;
+    cur.video_start_s = Number(videoTimeFromImu(is).toFixed(3));
+    cur.video_end_s = Number(videoTimeFromImu(ie).toFixed(3));
+  }
+  renderSegments();
+  drawImuChart();
+}
+
+function markSegmentBound(which) {
+  const cur = detail?.annotation?.segments?.[selectedSegIdx];
+  if (!cur) return;
+  const vidT = Number(currentVideoT.toFixed(3));
+  const imuT = Number(imuTimeFromVideo(vidT).toFixed(3));
+  if (which === "start") {
+    cur.video_start_s = vidT; cur.imu_start_s = imuT;
+    if (cur.video_end_s < vidT) { cur.video_end_s = vidT; cur.imu_end_s = imuT; }
+  } else {
+    cur.video_end_s = Math.max(cur.video_start_s, vidT);
+    cur.imu_end_s = Math.max(cur.imu_start_s, imuT);
+  }
+  renderSegments();
+  drawImuChart();
+}
+
+function updateSelectedSegmentFields() {
+  const cur = detail?.annotation?.segments?.[selectedSegIdx];
+  if (!cur) return;
+  cur.verified_label = document.getElementById("selSegLabel").value;
+  cur.verification_method = document.getElementById("selSegMethod").value;
+  cur.verification_scope = document.getElementById("selSegScope").value;
+  cur.notes = document.getElementById("inpSegNotes").value;
+  renderSegments();
+  drawImuChart();
+}
+
+function quickVerifySegment(method, scope) {
+  const cur = detail?.annotation?.segments?.[selectedSegIdx];
+  if (!cur) return;
+  if (cur.verified_label === "PENDING" && !blindReview && ["HEEL", "FOREFOOT", "MIDFOOT"].includes(detail.annotation.intended_label)) {
+    document.getElementById("selSegLabel").value = detail.annotation.intended_label;
+    cur.verified_label = detail.annotation.intended_label;
+  } else if (cur.verified_label === "PENDING" && blindReview) {
+    showToast("Blind Review đang bật: hãy tự chọn nhãn HEEL / FOREFOOT / MIDFOOT / UNCERTAIN rồi bấm xác nhận!", 3500);
+    return;
+  }
+  document.getElementById("selSegMethod").value = method;
+  document.getElementById("selSegScope").value = scope;
+  cur.verification_method = method;
+  cur.verification_scope = scope;
+  renderSegments();
+  drawImuChart();
+}
+
+function addSegment() {
+  if (!detail?.annotation) return;
+  const segs = detail.annotation.segments || (detail.annotation.segments = []);
+  const vs = Number(currentVideoT.toFixed(2));
+  const ve = Number(Math.min(detail.video_meta?.duration_s || (vs + 5), vs + 10).toFixed(2));
+  segs.push({
+    segment_idx: segs.length + 1,
+    video_start_s: vs, video_end_s: ve,
+    imu_start_s: Number(imuTimeFromVideo(vs).toFixed(3)),
+    imu_end_s: Number(imuTimeFromVideo(ve).toFixed(3)),
+    verified_label: "TRANSITION",
+    verification_method: "VIDEO_VERIFIED",
+    verification_scope: "FULL_SEGMENT",
+    notes: "",
+  });
+  selectedSegIdx = segs.length - 1;
+  renderSegments();
+  drawImuChart();
+}
+
+function deleteSelectedSegment() {
+  const segs = detail?.annotation?.segments || [];
+  if (segs.length <= 1) { showToast("Giữ ít nhất 1 đoạn (hoặc chuyển nhãn thành INVALID)"); return; }
+  segs.splice(selectedSegIdx, 1);
+  selectedSegIdx = Math.max(0, selectedSegIdx - 1);
+  renderSegments();
+  drawImuChart();
+}
+
+function setStepRangeFromSelected() {
+  const cur = detail?.annotation?.segments?.[selectedSegIdx];
+  if (!cur) return;
+  document.getElementById("inpStepStart").value = Number(cur.imu_start_s).toFixed(2);
+  document.getElementById("inpStepEnd").value = Number(cur.imu_end_s).toFixed(2);
+  document.getElementById("selStepScope").value = "CUSTOM_SEGMENT";
+  runStepAssist();
+}
+
+function setStepRangeFull() {
+  document.getElementById("inpStepStart").value = "0.00";
+  document.getElementById("inpStepEnd").value = Number(detail?.imu_series?.duration_s || 0).toFixed(2);
+  document.getElementById("selStepScope").value = "FULL_SESSION";
+  runStepAssist();
+}
+
+function setStepRangeStd60() {
+  const w = detail?.step_eval_window;
+  if (!w) { showToast("Không có khoảng 60s chuẩn cho phiên này"); return; }
+  document.getElementById("inpStepStart").value = Number(w.imu_start_s).toFixed(2);
+  document.getElementById("inpStepEnd").value = Number(w.imu_end_s).toFixed(2);
+  document.getElementById("selStepScope").value = "STD_60S_VIDEO_STEP";
+  runStepAssist();
+  showToast(`Đoạn chuẩn ${w.duration_s}s: IMU [${w.imu_start_s}–${w.imu_end_s}s] / Video [${w.video_start_s}–${w.video_end_s}s]`);
+}
+
+function renderStepMarkersInfo() {
+  const ann = detail?.annotation || {};
+  const evs = ann.step_verified_events_s || [];
+  document.getElementById("markerCountSpan").textContent = String(evs.length);
+  const strip = document.getElementById("stepMarkerStrip");
+  strip.innerHTML = "";
+  if (evs.length === 0) {
+    strip.innerHTML = '<span style="color:var(--muted); font-size:10px;">Chưa có dấu bước (bấm "Đếm bước Video" hoặc phím B tại từng lần chạm chân)</span>';
+  } else {
+    // Show markers sorted; highlight closest to current playhead
+    const wrap = document.createElement("div");
+    wrap.style.display = "flex"; wrap.style.flexWrap = "wrap"; wrap.style.gap = "3px";
+    evs.forEach((tv, idx) => {
+      const near = Math.abs(tv - currentVideoT) < 0.15;
+      const b = document.createElement("button");
+      b.style.padding = "2px 5px";
+      b.style.fontSize = "10px";
+      if (near) b.className = "primary";
+      b.textContent = `#${idx + 1}:${Number(tv).toFixed(2)}s`;
+      b.onclick = () => seekVideoTo(Number(tv));
+      wrap.appendChild(b);
+    });
+    strip.appendChild(wrap);
+  }
+  const vEst = ann.video_step_estimate;
+  const vCad = ann.video_cadence_spm;
+  const vDur = ann.step_eval_duration_s || 0;
+  document.getElementById("videoStepInfo").innerHTML = vEst != null
+    ? `<b>CV OpenCV (${vDur}s):</b> <b>${vEst}</b> bước (${vCad ?? "?"} spm, conf=${ann.video_step_confidence || "?"}) · <b>Dấu bước hiện tại:</b> ${evs.length}`
+    : `<b>Đoạn chuẩn 60s:</b> ${detail?.step_eval_window ? `Video [${detail.step_eval_window.video_start_s}–${detail.step_eval_window.video_end_s}s] (${detail.step_eval_window.duration_s}s)` : "N/A"}`;
+}
+
+async function runVideoStepDetect() {
+  if (!currentTrialId || !detail?.annotation?.has_video) return;
+  const btn = document.getElementById("btnRunVidStep");
+  const prevTxt = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Đang phân tích OpenCV (~40s)...";
+  showToast("Đang chạy đếm bước độc lập OpenCV ROI bàn chân trên đoạn 60s chuẩn...", 6000);
+  try {
+    const i_s = parseFloat(document.getElementById("inpStepStart").value || "0");
+    const i_e = parseFloat(document.getElementById("inpStepEnd").value || "0");
+    let body = {};
+    if (document.getElementById("selStepScope").value === "STD_60S_VIDEO_STEP" || i_e <= i_s) {
+      const w = detail?.step_eval_window;
+      if (w) body = { video_start_s: w.video_start_s, video_end_s: w.video_end_s };
+    } else {
+      body = { video_start_s: videoTimeFromImu(i_s), video_end_s: videoTimeFromImu(i_e) };
+    }
+    const res = await fetchJson(`/api/gt/trials/${currentTrialId}/video_step_detect`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    detail = await fetchJson(`/api/gt/trials/${currentTrialId}`);
+    document.getElementById("inpStepStart").value = Number(res.imu_start_s).toFixed(2);
+    document.getElementById("inpStepEnd").value = Number(res.imu_end_s).toFixed(2);
+    document.getElementById("selStepScope").value = detail.annotation.step_count_scope || "STD_60S_VIDEO_STEP";
+    document.getElementById("selStepMethod").value = detail.annotation.step_count_method || "VIDEO_AUTO_ESTIMATED";
+    renderStepMarkersInfo();
+    updateUsabilityBadges();
+    drawImuChart();
+    await runStepAssist();
+    showToast(`OpenCV phát hiện ${res.step_count_video} bước (${res.cadence_video_spm} spm, SNR=${res.snr}) — hãy kiểm tra & bấm Chốt!`, 5000);
+  } catch (err) {
+    showToast("Lỗi đếm bước Video: " + err.message, 5000);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = prevTxt;
+  }
+}
+
+function addStepMarkerAtPlayhead() {
+  if (!detail?.annotation?.has_video) return;
+  const evs = detail.annotation.step_verified_events_s || (detail.annotation.step_verified_events_s = []);
+  const tv = Number(currentVideoT.toFixed(3));
+  evs.push(tv);
+  evs.sort((a, b) => a - b);
+  document.getElementById("selStepMethod").value = "VIDEO_MANUAL_COUNT";
+  renderStepMarkersInfo();
+  updateUsabilityBadges();
+  drawImuChart();
+}
+
+function removeNearestStepMarker() {
+  const evs = detail?.annotation?.step_verified_events_s || [];
+  if (evs.length === 0) return;
+  let bestIdx = -1, bestDist = 0.6;
+  evs.forEach((tv, idx) => {
+    const d = Math.abs(tv - currentVideoT);
+    if (d < bestDist) { bestDist = d; bestIdx = idx; }
+  });
+  if (bestIdx < 0) { showToast("Không có dấu bước nào trong ±0.6s quanh playhead"); return; }
+  evs.splice(bestIdx, 1);
+  document.getElementById("selStepMethod").value = "VIDEO_MANUAL_COUNT";
+  renderStepMarkersInfo();
+  updateUsabilityBadges();
+  drawImuChart();
+}
+
+function applyAndVerifyMarkers() {
+  const evs = detail?.annotation?.step_verified_events_s || [];
+  document.getElementById("inpStepGt").value = String(evs.length);
+  document.getElementById("selStepMethod").value = "VIDEO_VERIFIED";
+  updateUsabilityBadges();
+  showToast(`Đã chốt ${evs.length} bước -> VIDEO_VERIFIED (nhớ bấm Ctrl+S để lưu)`);
+}
+
+async function runStepAssist() {
+  if (!currentTrialId || !detail?.imu_meta_summary) return;
+  const ts = parseFloat(document.getElementById("inpStepStart").value || "0");
+  const te = parseFloat(document.getElementById("inpStepEnd").value || String(detail.imu_series?.duration_s || 120));
+  const res = await fetchJson(`/api/gt/trials/${currentTrialId}/steps_assist?t_start_s=${ts}&t_end_s=${te}`);
+  const prop = detail.proposal;
+  const fftImplied = prop ? Math.round(prop.cadence_hz * res.interval_s) : 0;
+  document.getElementById("stepAssistInfo").innerHTML =
+    `<b>Tham khảo IMU [${ts.toFixed(1)}–${te.toFixed(1)}s = ${res.interval_s}s]:</b> ` +
+    `đỉnh vung tay 2× = <b>${res.estimated_steps_arm_cycle_2x}</b> | suy theo FFT (${res.dominant_cadence_spm} SPM) ≈ <b>${fftImplied}</b>` +
+    (prop ? `<br><i>So sánh phiên: steady=${prop.estimated_steps_steady}, active=${prop.estimated_steps_active}, full=${prop.estimated_steps_full}.</i> ` : "<br>") +
+    `<span style="color:#fde68a;">IMU chỉ tham khảo (phụ thuộc độ vung tay/vịn thành máy), không thay thế GT.</span>`;
+}
+
+function tapManualStep() {
+  manualTapCount += 1;
+  document.getElementById("tapCountSpan").textContent = String(manualTapCount);
+}
+function resetTapCount() {
+  manualTapCount = 0;
+  document.getElementById("tapCountSpan").textContent = "0";
+}
+function applyTapCount() {
+  document.getElementById("inpStepGt").value = String(manualTapCount);
+  document.getElementById("selStepMethod").value = "VIDEO_MANUAL_COUNT";
+  updateUsabilityBadges();
+}
+
+async function saveCurrentTrial() {
+  if (!currentTrialId || !detail?.annotation) return;
+  const segs = (detail.annotation.segments || []).map(s => ({ ...s, anchor_domain: "video" }));
+  const stepRaw = document.getElementById("inpStepGt").value.trim();
+  const payload = {
+    offset_s: parseFloat(document.getElementById("inpOffset").value || "0"),
+    drift_s_per_s: parseFloat(document.getElementById("inpDrift").value || "0"),
+    sync_confidence: document.getElementById("selSyncConf").value,
+    sync_method: detail.annotation.sync_method || "MANUAL_ADJUSTED",
+    step_count_gt: stepRaw === "" ? null : parseInt(stepRaw, 10),
+    step_gt_start_s: parseFloat(document.getElementById("inpStepStart").value || "0"),
+    step_gt_end_s: parseFloat(document.getElementById("inpStepEnd").value || "0"),
+    step_count_scope: document.getElementById("selStepScope").value,
+    step_count_method: document.getElementById("selStepMethod").value,
+    step_eval_duration_s: detail.annotation.step_eval_duration_s || null,
+    step_verified_events_s: detail.annotation.step_verified_events_s || [],
+    manual_rotation_deg: parseInt(document.getElementById("selRotate").value || "0", 10),
+    trial_notes: document.getElementById("inpTrialNotes").value,
+    segments: segs,
+  };
+  await fetchJson(`/api/gt/trials/${currentTrialId}/save`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  await loadTrialList(true);
+  showToast(`Đã lưu ${currentTrialId} -> ground_truth_annotations.csv`);
+}
+
+window.addEventListener("resize", () => drawImuChart());
+window.addEventListener("keydown", (ev) => {
+  const tag = (ev.target?.tagName || "").toUpperCase();
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "s") {
+    ev.preventDefault();
+    saveCurrentTrial();
+    return;
+  }
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (ev.code === "Space") { ev.preventDefault(); togglePlay(); }
+  else if (ev.key === "ArrowLeft") { ev.preventDefault(); stepFrames(ev.shiftKey ? -5 : -1); }
+  else if (ev.key === "ArrowRight") { ev.preventDefault(); stepFrames(ev.shiftKey ? 5 : 1); }
+  else if (ev.key === "[") markSegmentBound("start");
+  else if (ev.key === "]") markSegmentBound("end");
+  else if (ev.key.toLowerCase() === "n") tapManualStep();
+  else if (ev.key.toLowerCase() === "b") addStepMarkerAtPlayhead();
+  else if (ev.key.toLowerCase() === "x") removeNearestStepMarker();
+});
+
+loadTrialList(false).catch(err => showToast("Lỗi tải dữ liệu: " + err.message, 6000));
+</script>
+</body>
+</html>

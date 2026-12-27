@@ -1,0 +1,10 @@
+description: GPIO lines used by the watch_clock bring-up application
+
+compatible: "watch-clock,gpio-line"
+
+include: base.yaml
+
+properties:
+  gpios:
+    type: phandle-array
+    required: true

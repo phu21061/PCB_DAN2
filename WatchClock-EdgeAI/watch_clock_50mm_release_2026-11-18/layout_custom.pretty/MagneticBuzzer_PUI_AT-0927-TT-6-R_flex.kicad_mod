@@ -1,0 +1,137 @@
+(footprint "MagneticBuzzer_PUI_AT-0927-TT-6-R_flex"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Buzzer Magnetic 9mm AT-0927-TT-6-R, http://www.puiaudio.com/pdf/AT-0927-TT-6-R.pdf")
+	(tags "Buzzer Magnetic 9mm AT-0927-TT-6-R")
+	(property "Reference" "buzzer1"
+		(at 2 5.5 0)
+		(layer "F.SilkS")
+		(hide yes)
+		(uuid "3faacef3-c08e-4b0b-93b6-a9243631a2c2")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Buzzer"
+		(at 2 7 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "c3f69bee-5572-42d5-bf25-196645a007b6")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "ffeecb14-e00b-4616-a1e2-6dfcb2571baa")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" "Buzzer, polarized"
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "6e6afe67-2296-4982-b5f8-9cd3e585d5d9")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property ki_fp_filters "*Buzzer*")
+	(sheetname "/")
+	(sheetfile "watch_clock.kicad_sch")
+	(attr through_hole)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_circle
+		(center 2 0)
+		(end 6.6 0)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "2f4705d9-d0c6-4d94-823e-9d2b7c98456d")
+	)
+	(fp_circle
+		(center 2 0)
+		(end 6.5 0)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "0532473b-d486-4809-8bbd-7a4b7983a6a6")
+	)
+	(fp_text user "+"
+		(at -1.5 -0.1 0)
+		(layer "F.Fab")
+		(uuid "e1f7f14d-f0c6-4aee-97d6-f89a95136d45")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(fp_text user "${REFERENCE}"
+		(at 2 2 0)
+		(layer "F.Fab")
+		(uuid "dd6284a1-dc7d-4bec-b4dc-601883c609dd")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(pad "1" thru_hole rect
+		(at 0 0)
+		(size 1.6 1.6)
+		(drill 0.9)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(solder_mask_margin 0)
+		(uuid "6667ad23-cb00-4190-80a1-78643d0ba396")
+	)
+	(pad "2" thru_hole circle
+		(at 4 0)
+		(size 1.6 1.6)
+		(drill 0.9)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(solder_mask_margin 0)
+		(uuid "775c075f-50b6-438d-9d85-36ae86983a53")
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/3dmodels/BUZZER_9mm_REFERENCE_ENVELOPE.wrl"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

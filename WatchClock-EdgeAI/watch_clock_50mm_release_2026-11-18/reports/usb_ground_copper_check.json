@@ -1,0 +1,6 @@
+{
+  "J1_internal_SH_jumpers_temporarily_disabled": true,
+  "unconnected_items": 0,
+  "result": "All USB shield and GND pads have physical PCB copper connectivity; no dependence on the metal shell for the PCB GND bridge",
+  "temporary_property_mismatch_checks": []
+}

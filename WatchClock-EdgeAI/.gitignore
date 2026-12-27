@@ -1,0 +1,99 @@
+# Zephyr / nRF Connect SDK / CMake build outputs
+build/
+build_*/
+twister-out*/
+firmware/*/build/
+firmware/*/artifacts/
+.nrfutil/
+
+# Compiled binaries & linker outputs (keep sensor firmware blobs)
+*.elf
+*.hex
+*.uf2
+*.map
+*.lst
+*.stat
+firmware/**/*.bin
+!bmi260-init-data.fw
+!firmware/bringup/src/drivers/bmi260_init_data.fw
+
+# Runtime & debug logs
+*.log
+
+# Python virtual environments & caches
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local research datasets, raw BLE captures & temporary test runs
+dataset/
+datasets/
+tools/collector/captures/
+tools/collector/test_runs/
+
+# Video, audio & GPS track files (never commit participant/location media)
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.nmea
+*.gpx
+*.kml
+
+# Credentials, secrets & local environment files
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*credentials*
+*secret*
+
+# KiCad temporary locks & auto-backups
+*-backups/
+*.lck
+fp-info-cache
+
+# OS / Editor temporary files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+
+# Credentials, secrets, keystores & personal certificates
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+*secret*
+*token*
+google-services.json
+local.properties
+
+# Android Gradle & local build artifacts (M07)
+android/.gradle/
+android/build/
+android/*/build/
+android/local.properties
+android/.idea/
+android/*.iml
+android/**/*.apk
+android/**/*.aab
+
+# Third-party datasheets & temporary local archives
+*.pdf
+watch_clock_50mm_release_2026-11-18/watch_clock_PCBWay.zip
+docs/archive/
+docs/PROJECT_AUDIT_REPORT.md

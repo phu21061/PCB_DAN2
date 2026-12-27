@@ -1,0 +1,7 @@
+﻿x_mm,y_mm,drill_mm,copper_diameter_mm,net,pads,process
+22.6,6.9,0.3,0.65,/VCC,J1.A4; J1.B9,Resin filled + copper capped (VIPPO)
+24.45,8.8,0.3,0.65,GND,U3.9,Resin filled + copper capped (VIPPO)
+24.45,10.4,0.3,0.65,GND,U3.9,Resin filled + copper capped (VIPPO)
+25.55,8.8,0.3,0.65,GND,U3.9,Resin filled + copper capped (VIPPO)
+25.55,10.4,0.3,0.65,GND,U3.9,Resin filled + copper capped (VIPPO)
+27.4,6.9,0.3,0.65,/VCC,J1.A9; J1.B4,Resin filled + copper capped (VIPPO)

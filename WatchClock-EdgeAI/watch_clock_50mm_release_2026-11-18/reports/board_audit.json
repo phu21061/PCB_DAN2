@@ -1,0 +1,277 @@
+{
+  "board_mm": [
+    50.0,
+    50.0
+  ],
+  "thickness_mm": 1.0,
+  "copper_layers": 2,
+  "footprints": 56,
+  "tracks_and_vias": 1673,
+  "vias_by_net": {
+    "+3.3V": 7,
+    "GND": 188,
+    "Net-(D3-K)": 3,
+    "DAT0": 1,
+    "CLK": 1,
+    "SCL": 3,
+    "SDA": 7,
+    "CMD": 1,
+    "RXD": 2,
+    "TXD": 2,
+    "ON{slash}OFF_GPS": 2,
+    "BUZZER": 2,
+    "NRESET": 2,
+    "DAT3": 1,
+    "/VCC": 4,
+    "Net-(U5-RXD1)": 2,
+    "Net-(U5-TXD1)": 4,
+    "Net-(D2-K)": 1,
+    "B+": 3,
+    "Net-(SW2-B)": 1,
+    "B-": 3,
+    "Net-(U6-OC)": 2,
+    "Net-(U6-OD)": 2,
+    "Net-(U6-CS)": 2,
+    "Net-(U3-PROG)": 2
+  },
+  "via_diameter_mm": 0.65,
+  "via_drill_mm": 0.3,
+  "minimum_via_to_via_hole_gap_mm": 0.5015609770940699,
+  "SPI_signal_vias": 4,
+  "U3_EPAD_vias": [
+    [
+      24.45,
+      10.4
+    ],
+    [
+      24.45,
+      8.800001
+    ],
+    [
+      25.55,
+      10.4
+    ],
+    [
+      25.55,
+      8.800001
+    ]
+  ],
+  "widths_mm": {
+    "+3.3V": [
+      0.4
+    ],
+    "GND": [
+      0.25,
+      0.4,
+      0.5
+    ],
+    "Net-(D3-K)": [
+      0.15
+    ],
+    "Net-(D3-A)": [
+      0.15
+    ],
+    "DAT0": [
+      0.15
+    ],
+    "CLK": [
+      0.15
+    ],
+    "SCL": [
+      0.15
+    ],
+    "SDA": [
+      0.15
+    ],
+    "INT1": [
+      0.15
+    ],
+    "CMD": [
+      0.15
+    ],
+    "RXD": [
+      0.15
+    ],
+    "TXD": [
+      0.15
+    ],
+    "ON{slash}OFF_GPS": [
+      0.15
+    ],
+    "BUZZER": [
+      0.15
+    ],
+    "/SWDIO": [
+      0.15
+    ],
+    "/SWCKL": [
+      0.15
+    ],
+    "NRESET": [
+      0.15
+    ],
+    "DAT3": [
+      0.15
+    ],
+    "Net-(D1-A)": [
+      0.15
+    ],
+    "/VCC": [
+      0.5
+    ],
+    "Net-(J1-CC1)": [
+      0.15
+    ],
+    "Net-(J1-D+-PadA6)": [
+      0.15
+    ],
+    "Net-(J1-D--PadA7)": [
+      0.15
+    ],
+    "Net-(J1-CC2)": [
+      0.15
+    ],
+    "Net-(Q1-B)": [
+      0.15
+    ],
+    "Net-(U5-RXD1)": [
+      0.15
+    ],
+    "Net-(U5-TXD1)": [
+      0.15
+    ],
+    "Net-(J4-In)": [
+      0.5
+    ],
+    "Net-(D2-A)": [
+      0.15
+    ],
+    "Net-(D2-K)": [
+      0.15
+    ],
+    "B+": [
+      0.5
+    ],
+    "Net-(SW2-B)": [
+      0.2
+    ],
+    "B-": [
+      0.5
+    ],
+    "unconnected-(Q2-Pad2)": [
+      0.5
+    ],
+    "Net-(U6-OC)": [
+      0.15
+    ],
+    "Net-(U6-OD)": [
+      0.15
+    ],
+    "Net-(U6-VCC)": [
+      0.15
+    ],
+    "Net-(U6-CS)": [
+      0.15
+    ],
+    "Net-(U3-PROG)": [
+      0.15
+    ]
+  },
+  "GND_IC_escapes_below_0.5_mm": [
+    {
+      "width_mm": 0.25,
+      "length_mm": 0.5099019513592785,
+      "start": [
+        27.0,
+        33.0875
+      ],
+      "end": [
+        27.1,
+        33.5875
+      ],
+      "side": "Top"
+    },
+    {
+      "width_mm": 0.25,
+      "length_mm": 0.5,
+      "start": [
+        27.5,
+        33.0875
+      ],
+      "end": [
+        27.5,
+        32.5875
+      ],
+      "side": "Top"
+    },
+    {
+      "width_mm": 0.4,
+      "length_mm": 0.4,
+      "start": [
+        25.8375,
+        34.75
+      ],
+      "end": [
+        25.8375,
+        35.15
+      ],
+      "side": "Top"
+    }
+  ],
+  "slots": [
+    {
+      "reference": "J1",
+      "pad": "SH",
+      "minor_mm": 0.6,
+      "major_mm": 1.7,
+      "plated": true
+    },
+    {
+      "reference": "J1",
+      "pad": "SH",
+      "minor_mm": 0.6,
+      "major_mm": 1.4,
+      "plated": true
+    },
+    {
+      "reference": "J1",
+      "pad": "SH",
+      "minor_mm": 0.6,
+      "major_mm": 1.7,
+      "plated": true
+    },
+    {
+      "reference": "J1",
+      "pad": "SH",
+      "minor_mm": 0.6,
+      "major_mm": 1.4,
+      "plated": true
+    }
+  ],
+  "DRC_violations": 0,
+  "unconnected_items": 0,
+  "schematic_parity_issues": 0,
+  "ERC_unchanged": true,
+  "ERC_counts": {
+    "error": 24,
+    "warning": 13
+  },
+  "all_existing_net_nodes_preserved": true,
+  "added_node": "SW2.MP -> GND",
+  "J1_SH_internal_connection_mode": true,
+  "solder_mask_bridge_min_mm": 0.1,
+  "rules_exclusions": [],
+  "antenna_keepout_mm": {
+    "x": [
+      2,
+      22
+    ],
+    "y": [
+      45.84,
+      53.9
+    ]
+  },
+  "antenna_copper_tracks_vias_pads_clear_both_layers": true,
+  "intentional_via_in_pad_count": 6,
+  "incidental_via_in_pad_count": 0
+}

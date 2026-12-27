@@ -1,0 +1,10 @@
+{
+  "ERC_unchanged": true,
+  "ERC_counts": {
+    "error": 24,
+    "warning": 13
+  },
+  "all_existing_net_nodes_preserved": true,
+  "added_node": "SW2.MP -> GND",
+  "J1_SH_internal_connection_mode": true
+}

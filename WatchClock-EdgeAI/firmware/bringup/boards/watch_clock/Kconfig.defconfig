@@ -1,0 +1,9 @@
+if BOARD_WATCH_CLOCK
+
+config GPIO
+	default y
+
+config SERIAL
+	default y
+
+endif
